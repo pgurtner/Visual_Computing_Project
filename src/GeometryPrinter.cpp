@@ -37,7 +37,7 @@ GeometryPrinter::~GeometryPrinter () {
     glDeleteBuffers(1, &indexBufferID);
 }
 
-int GeometryPrinter::draw (const float theta) const {
+int GeometryPrinter::draw (const float theta, const cv::Mat& input_frame) const {
     /**
          *      * detect and track target
          *      * estimate pose
@@ -52,6 +52,26 @@ int GeometryPrinter::draw (const float theta) const {
     shaders.use();
     shaders.setVec4("color", glm::vec4(0.0f, 0.0f, 1.0f, 1.0f));
 
+    glm::mat4 mvp;
+    const int status = compute_mvp(theta, input_frame, mvp);
+
+    if (status != 0) {
+        return status;
+    }
+
+    shaders.setMat4("MVP", mvp);
+
+    glDrawElements(
+        GL_LINES,
+        cube_line_indices.size(),
+        GL_UNSIGNED_INT,
+        nullptr
+    );
+    return 0;
+
+}
+
+int GeometryPrinter::compute_mvp (const float theta, const cv::Mat& _, glm::mat4& mvp) const {
     const glm::vec3 axis(0.0f, 0.0f, 1.0f);
     const glm::mat4 rotation = glm::rotate(glm::mat4(1.0f), theta, axis);
 
@@ -69,14 +89,8 @@ int GeometryPrinter::draw (const float theta) const {
     const glm::mat4 model = glm::mat4(1.0f);
 
     const glm::mat4 MVPmatrix = projection * view * model * rotation;
-    shaders.setMat4("MVP", MVPmatrix);
 
-    glDrawElements(
-        GL_LINES,
-        cube_line_indices.size(),
-        GL_UNSIGNED_INT,
-        nullptr
-    );
+    mvp = MVPmatrix;
 
     return 0;
 }

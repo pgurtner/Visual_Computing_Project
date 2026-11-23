@@ -43,13 +43,13 @@ we don't have to display the reference image right? Then we can avoid the tediou
 
 ## todo
 1. measure checkerboard tile sizes :/
-2. finish Printer classes
-3. add feature stuff to GeometryPrinter
-4. move implementations of Printer class into .cpp files
+2. coordinate system conversion
 5. look at new requirements
+6. Plan machen: was muss in report, was muss ich für Experimente implementieren, was will ich als Schnickschnack-Anwendung
 
 ## schnickschnack
 * versuchen Handy als Kamera zu nehmen, weil Webcam schon sehr eingeschränkt ist. V. a. bzgl. der Distanz: https://www.geeksforgeeks.org/python/connect-your-android-phone-camera-to-opencv-python/, 
 * Pokémon
 * z. B. auf Pokémon-Karten Pokémon abbilden, das hätte auch bisschen was über simples arbeiten nach Vorschrift hinaus
 * als simplere Version auch das von Pokédex 3d pro glaube ich mit den checkerboard-like Bildercodes
+* in einem scanning-Modus (Hintergrund muss ruhig sein) die features von einem sich bewegenden Gesicht abspeichern und dann face tracking machen

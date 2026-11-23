@@ -7,6 +7,8 @@ add_executable(Main
         GeometryPrinter.cpp
         GeometryPrinter.h
         constants.h
+        PoseEstimatedGeometryPrinter.cpp
+        PoseEstimatedGeometryPrinter.h
 
         ${CMAKE_SOURCE_DIR}/external/glad/src/glad.c
 )
