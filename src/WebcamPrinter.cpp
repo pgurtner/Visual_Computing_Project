@@ -79,10 +79,10 @@ void WebcamPrinter::setup_texture_buffers () {
     );
 }
 
-int WebcamPrinter::draw () {
+int WebcamPrinter::draw (cv::Mat& frame_output) {
     glDisable(GL_DEPTH_TEST);
 
-    auto ret = cam.read(frame);
+    const auto ret = cam.read(frame);
     if (!ret) {
         std::cerr << "Error: Could not capture frame." << std::endl;
         return -1;
@@ -117,6 +117,8 @@ int WebcamPrinter::draw () {
     );
 
     glClear(GL_DEPTH_BUFFER_BIT);
+
+    frame_output = frame;
 
     return 0;
 }

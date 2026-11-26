@@ -37,7 +37,7 @@ GeometryPrinter::~GeometryPrinter () {
     glDeleteBuffers(1, &indexBufferID);
 }
 
-int GeometryPrinter::draw (const float theta, const cv::Mat& input_frame) const {
+int GeometryPrinter::draw (const float theta, const cv::Mat& input_frame) {
     /**
          *      * detect and track target
          *      * estimate pose
@@ -71,7 +71,7 @@ int GeometryPrinter::draw (const float theta, const cv::Mat& input_frame) const 
 
 }
 
-int GeometryPrinter::compute_mvp (const float theta, const cv::Mat& _, glm::mat4& mvp) const {
+int GeometryPrinter::compute_mvp (const float theta, const cv::Mat& _, glm::mat4& mvp) {
     const glm::vec3 axis(0.0f, 0.0f, 1.0f);
     const glm::mat4 rotation = glm::rotate(glm::mat4(1.0f), theta, axis);
 

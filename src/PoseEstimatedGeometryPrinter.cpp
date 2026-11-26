@@ -4,6 +4,8 @@
 
 #include "PoseEstimatedGeometryPrinter.h"
 
+#include "constants.h"
+
 PoseEstimatedGeometryPrinter::PoseEstimatedGeometryPrinter (const int width, const int height, const std::string& ref_img_path, const cv::Mat& cam_matrix, const cv::Mat& dist_coeffs) : GeometryPrinter(width, height), cam_matrix(cam_matrix), dist_coeffs(dist_coeffs) {
     const cv::Mat ref = cv::imread(ref_img_path, cv::IMREAD_GRAYSCALE);
     if (ref.empty()) {
@@ -90,8 +92,22 @@ int PoseEstimatedGeometryPrinter::compute_mvp (const float theta, const cv::Mat&
     rvec, tvec, /*useExtrinsicGuess=*/true,
     cv::SOLVEPNP_ITERATIVE);
 
-    // todo compute mvp in opengl coordinate system
+    // set MVP matrix
+    // todo handle distortion
+    // todo check if all elements are double
+    // todo check if row vs column major is handled correctly
+    cv::Mat R;
+    cv::Rodrigues(rvec, R);
 
+    const glm::mat4 translation(
+        R.at<double>(0,0), -R.at<double>(1, 0), -R.at<double>(2, 0), 0.0,
+        R.at<double>(0,1), -R.at<double>(1, 1), -R.at<double>(2, 1), 0.0,
+        R.at<double>(0,2), -R.at<double>(1, 2), -R.at<double>(2, 2), 0.0,
+        tvec.at<double>(0), -tvec.at<double>(1), -tvec.at<double>(2), 1.0);
+
+    const glm::mat4 projection = compute_opengl_projection();
+
+    mvp = projection * translation;
 
     // empty vectors ========================================0
     pts1.clear();
@@ -106,4 +122,36 @@ int PoseEstimatedGeometryPrinter::compute_mvp (const float theta, const cv::Mat&
     kps2.clear();
 
     return 0;
+}
+
+glm::mat4 PoseEstimatedGeometryPrinter::compute_opengl_projection() {
+    // implement approach by Amy Tabb, Song Ho Ahn and Claude produce equivalent results
+    const double cols = width;
+    const double rows = height;
+
+    // this depends on cam_matrix actually being a double matrix
+    const double fx = cam_matrix.at<double>(0,0);
+    const double fy = cam_matrix.at<double>(1,1);
+    const double cx = cam_matrix.at<double>(0, 2);
+    const double cy = cam_matrix.at<double>(1, 2);
+
+    // set these two as close together as application allows it
+    constexpr double near = 1.0;
+    constexpr double far = 100.0;
+    const double A = -(near + far);
+    const double B = near * far;
+
+    const glm::mat4 K_GL(
+        -fx, 0.0, 0.0, 0.0,
+        0.0, -fy, 0.0, 0.0,
+        -(cols - cx), -(rows - cy), A, 1.0,
+        0.0, 0.0, B, 0.0);
+
+    const glm::mat4 NDC(
+        -(2.0/cols), 0.0, 0.0, 0.0,
+        0.0, 2/rows, 0.0, 0.0,
+        0.0, 0.0, -2/(far - near), 0.0,
+        1.0, -1.0, -(far + near)/(far - near), 1.0);
+
+    return NDC * K_GL;
 }

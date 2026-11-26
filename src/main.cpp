@@ -11,6 +11,7 @@
 #include "GeometryPrinter.h"
 #include "WebcamPrinter.h"
 #include "constants.h"
+#include "PoseEstimatedGeometryPrinter.h"
 
 
 int main () {
@@ -70,8 +71,10 @@ int main () {
 
     {
         WebcamPrinter webcam_printer{cam};
-        GeometryPrinter geometry_printer{frame_width, frame_height};
+        PoseEstimatedGeometryPrinter cube_printer{frame_width, frame_height, "images/targets/default.png", camera_matrix, distortion_coefficients};
+        //GeometryPrinter cube_printer{frame_width, frame_height};
         float theta = 0.0;
+        cv::Mat frame;
 
         while (!glfwWindowShouldClose(window)) {
             glClearColor(0.1f, 0.2f, 0.3f, 1.0f);
@@ -83,8 +86,9 @@ int main () {
             }
 
             // draw webcam, needs: frame
-            webcam_printer.draw();
-            geometry_printer.draw(theta);
+
+            int background_status = webcam_printer.draw(frame);
+            int cube_status = cube_printer.draw(theta, frame);
 
             // draw cube
             // detect features, needs: frame

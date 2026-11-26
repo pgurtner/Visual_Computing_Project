@@ -12,9 +12,15 @@
 class PoseEstimatedGeometryPrinter: public GeometryPrinter {
 public:
     PoseEstimatedGeometryPrinter (int width, int height, const std::string& ref_img_path, const cv::Mat& cam_matrix, const cv::Mat& dist_coeffs);
-    int compute_mvp (float theta, const cv::Mat& input_frame, glm::mat4& mvp_out);
+
+protected:
+    int compute_mvp (float theta, const cv::Mat& input_frame, glm::mat4& mvp) override;
 
 private:
+    glm::mat4 compute_opengl_projection();
+
+
+
     cv::Mat cam_matrix, dist_coeffs;
 
     cv::Ptr<cv::SIFT> sift;

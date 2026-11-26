@@ -16,7 +16,7 @@ class WebcamPrinter {
 
     void setup_camera_buffers();
     void setup_texture_buffers();
-    int draw ();
+    int draw (cv::Mat& frame_output);
 
 private:
     cv::VideoCapture cam;
