@@ -12,6 +12,7 @@
 #include "WebcamPrinter.h"
 #include "constants.h"
 #include "PoseEstimatedGeometryPrinter.h"
+#include "UndistortedWebcamPrinter.h"
 
 
 int main () {
@@ -70,8 +71,8 @@ int main () {
 
 
     {
-        WebcamPrinter webcam_printer{cam};
-        PoseEstimatedGeometryPrinter cube_printer{frame_width, frame_height, "images/targets/default.png", camera_matrix, distortion_coefficients};
+        UndistortedWebcamPrinter webcam_printer{cam};
+        PoseEstimatedGeometryPrinter cube_printer{frame_width, frame_height, "images/targets/default.png", camera_matrix, cv::noArray()};
         //GeometryPrinter cube_printer{frame_width, frame_height};
         float theta = 0.0;
         cv::Mat frame;
@@ -87,8 +88,13 @@ int main () {
 
             // draw webcam, needs: frame
 
-            int background_status = webcam_printer.draw(frame);
-            int cube_status = cube_printer.draw(theta, frame);
+            const int background_status = webcam_printer.draw(frame);
+            if (background_status != 0) {
+                continue;
+            }
+
+            // status == 1 currently just means it didn't find a pose, so no error that requires handling
+            const int cube_status = cube_printer.draw(theta, frame);
 
             // draw cube
             // detect features, needs: frame

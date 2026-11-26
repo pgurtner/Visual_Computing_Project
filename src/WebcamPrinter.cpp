@@ -88,6 +88,8 @@ int WebcamPrinter::draw (cv::Mat& frame_output) {
         return -1;
     }
 
+    frame_post_processing(frame);
+
     glBindVertexArray(camera_VAO);
 
     shaders.use();
@@ -122,3 +124,5 @@ int WebcamPrinter::draw (cv::Mat& frame_output) {
 
     return 0;
 }
+
+void WebcamPrinter::frame_post_processing(cv::Mat& frame) {};

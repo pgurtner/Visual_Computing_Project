@@ -3,10 +3,11 @@
 //
 
 #include "PoseEstimatedGeometryPrinter.h"
+#include <glm/gtc/matrix_transform.hpp>
 
 #include "constants.h"
 
-PoseEstimatedGeometryPrinter::PoseEstimatedGeometryPrinter (const int width, const int height, const std::string& ref_img_path, const cv::Mat& cam_matrix, const cv::Mat& dist_coeffs) : GeometryPrinter(width, height), cam_matrix(cam_matrix), dist_coeffs(dist_coeffs) {
+PoseEstimatedGeometryPrinter::PoseEstimatedGeometryPrinter (const int width, const int height, const std::string& ref_img_path, const cv::Mat& cam_matrix, const cv::_InputOutputArray& dist_coeffs) : GeometryPrinter(width, height), physical_width(0.065), physical_height(0.065), cam_matrix(cam_matrix), dist_coeffs(dist_coeffs) {
     const cv::Mat ref = cv::imread(ref_img_path, cv::IMREAD_GRAYSCALE);
     if (ref.empty()) {
         throw std::runtime_error ("Could not load reference image.");
@@ -19,6 +20,24 @@ PoseEstimatedGeometryPrinter::PoseEstimatedGeometryPrinter (const int width, con
     sift->detectAndCompute(ref, cv::noArray(), kps1, desc1);
 
     matcher = cv::BFMatcher::create(cv::NORM_L2);
+
+    opengl_projection = compute_opengl_projection();
+
+    // todo: understand model matrix
+    // the problem is that the cube coordinate system differs from the object point system
+    // todo what does this constructor do?
+    model = glm::mat4(1.0f);
+    model = glm::translate(model, glm::vec3(
+        physical_width / 2.0f,
+        physical_height / 2.0f,
+        -physical_width / 2.0f
+    ));
+
+    model = glm::scale(model, glm::vec3(
+        physical_width / 2.0f,
+        physical_height / 2.0f,
+        physical_width / 2.0f
+    ));
 }
 
 int PoseEstimatedGeometryPrinter::compute_mvp (const float theta, const cv::Mat& input_frame, glm::mat4& mvp) {
@@ -46,16 +65,16 @@ int PoseEstimatedGeometryPrinter::compute_mvp (const float theta, const cv::Mat&
     }
 
     if (pts1.size() < 4) {
-        std::cerr << "too few matched keypoints for pose estimation" << std::endl;
+        // too few matched keypoints
+        clean_up_draw_call();
         return 1;
     }
 
     // find homography ===============================================
     // TODO: use actual scaling factors
-    constexpr float physicalHeight = 0.065;
-    constexpr float physicalWidth = 0.065;
-    const float scaleX_ = physicalWidth / static_cast<float>(ref_width);//0.21/640; //physicalWidth / imageWidth (e.g. 0.21m / 640px)
-    const float scaleY_ = physicalHeight / static_cast<float>(ref_height);//0.15/480; //physicalHeight / imageHeight (e.g. 0.15m / 480px)
+    const float scaleX_ = physical_width / static_cast<float>(ref_width);//0.21/640; //physicalWidth / imageWidth (e.g. 0.21m / 640px)
+    const float scaleY_ = physical_height / static_cast<float>(ref_height);//0.15/480; //physicalHeight / imageHeight (e.g. 0.15m / 480px)
+
     for (const auto& p : pts1)
         objPts.push_back({
         p.x * scaleX_, // pixel col → metric X
@@ -77,7 +96,8 @@ int PoseEstimatedGeometryPrinter::compute_mvp (const float theta, const cv::Mat&
         );
 
     if (!ok || inliers.size() < 4) {
-        std::cerr << "no homography found" << std::endl;
+        // no homography found
+        clean_up_draw_call();
         return 1;
     }
 
@@ -94,21 +114,49 @@ int PoseEstimatedGeometryPrinter::compute_mvp (const float theta, const cv::Mat&
 
     // set MVP matrix
     // todo handle distortion
-    // todo check if all elements are double
-    // todo check if row vs column major is handled correctly
     cv::Mat R;
     cv::Rodrigues(rvec, R);
 
-    const glm::mat4 translation(
+    const glm::mat4 view(
         R.at<double>(0,0), -R.at<double>(1, 0), -R.at<double>(2, 0), 0.0,
         R.at<double>(0,1), -R.at<double>(1, 1), -R.at<double>(2, 1), 0.0,
         R.at<double>(0,2), -R.at<double>(1, 2), -R.at<double>(2, 2), 0.0,
         tvec.at<double>(0), -tvec.at<double>(1), -tvec.at<double>(2), 1.0);
 
-    const glm::mat4 projection = compute_opengl_projection();
+    mvp = opengl_projection * view * model;
 
-    mvp = projection * translation;
+    clean_up_draw_call();
 
+    return 0;
+}
+
+// approach by [Song Ho Ahn](https://www.songho.ca/opengl/gl_projectionmatrix.html#overview) (accessed on 26.11.2026), Claude gives equivalent results
+glm::mat4 PoseEstimatedGeometryPrinter::compute_opengl_projection() {
+
+    // this depends on cam_matrix actually being a double matrix
+    const double fx = cam_matrix.at<double>(0,0);
+    const double fy = cam_matrix.at<double>(1,1);
+    const double cx = cam_matrix.at<double>(0, 2);
+    const double cy = cam_matrix.at<double>(1, 2);
+
+    // set these two as close together as application allows it
+    constexpr double near = 0.01;
+    constexpr double far = 10.0;
+
+    // todo: understand these, constructed by claude, seems like basic geometry
+    double l = -near * cx / fx,         r = near * (width  - cx) / fx;
+    double t =  near * cy / fy,         b = -near * (height - cy) / fy;
+
+    const glm::mat4 P(
+        2*near/(r - l), 0.0, 0.0, 0.0,
+        0.0, 2*near/(t-b), 0.0, 0.0,
+        (r+l)/(r-l), (t+b)/(t-b), -(far+near)/(far-near), -1.0,
+        0.0, 0.0, -2*far*near/(far-near), 0.0);
+
+    return P;
+}
+
+void PoseEstimatedGeometryPrinter::clean_up_draw_call () {
     // empty vectors ========================================0
     pts1.clear();
     pts2.clear();
@@ -120,38 +168,4 @@ int PoseEstimatedGeometryPrinter::compute_mvp (const float theta, const cv::Mat&
     // todo: are these necessary or are they overwritten either way by the respective methods?
     matches.clear();
     kps2.clear();
-
-    return 0;
-}
-
-glm::mat4 PoseEstimatedGeometryPrinter::compute_opengl_projection() {
-    // implement approach by Amy Tabb, Song Ho Ahn and Claude produce equivalent results
-    const double cols = width;
-    const double rows = height;
-
-    // this depends on cam_matrix actually being a double matrix
-    const double fx = cam_matrix.at<double>(0,0);
-    const double fy = cam_matrix.at<double>(1,1);
-    const double cx = cam_matrix.at<double>(0, 2);
-    const double cy = cam_matrix.at<double>(1, 2);
-
-    // set these two as close together as application allows it
-    constexpr double near = 1.0;
-    constexpr double far = 100.0;
-    const double A = -(near + far);
-    const double B = near * far;
-
-    const glm::mat4 K_GL(
-        -fx, 0.0, 0.0, 0.0,
-        0.0, -fy, 0.0, 0.0,
-        -(cols - cx), -(rows - cy), A, 1.0,
-        0.0, 0.0, B, 0.0);
-
-    const glm::mat4 NDC(
-        -(2.0/cols), 0.0, 0.0, 0.0,
-        0.0, 2/rows, 0.0, 0.0,
-        0.0, 0.0, -2/(far - near), 0.0,
-        1.0, -1.0, -(far + near)/(far - near), 1.0);
-
-    return NDC * K_GL;
 }

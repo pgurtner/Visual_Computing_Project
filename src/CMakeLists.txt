@@ -11,6 +11,8 @@ add_executable(Main
         PoseEstimatedGeometryPrinter.h
 
         ${CMAKE_SOURCE_DIR}/external/glad/src/glad.c
+        UndistortedWebcamPrinter.cpp
+        UndistortedWebcamPrinter.h
 )
 
 add_executable(CameraCalibration

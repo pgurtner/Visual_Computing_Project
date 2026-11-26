@@ -12,13 +12,15 @@
 class WebcamPrinter {
     public:
     explicit WebcamPrinter(const cv::VideoCapture&);
-    ~WebcamPrinter ();
+    virtual ~WebcamPrinter ();
 
     void setup_camera_buffers();
     void setup_texture_buffers();
-    int draw (cv::Mat& frame_output);
+    virtual int draw (cv::Mat& frame_output);
 
-private:
+protected:
+    virtual void frame_post_processing(cv::Mat& distorted_frame);
+
     cv::VideoCapture cam;
     cv::Mat frame;
     ShaderProgram shaders;
