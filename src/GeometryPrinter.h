@@ -14,11 +14,13 @@
 class GeometryPrinter {
 public:
     GeometryPrinter(int width, int height);
-    virtual ~GeometryPrinter ();
-    int draw (float theta, const cv::Mat& input_frame);
+
+    virtual ~GeometryPrinter();
+
+    int draw(float theta, const cv::Mat &input_frame);
 
 protected:
-    virtual int compute_mvp (float theta, const cv::Mat& input_frame, glm::mat4& mvp);
+    virtual int compute_mvp(float theta, const cv::Mat &input_frame, glm::mat4 &mvp);
 
     ShaderProgram shaders;
     GLuint cube_VAO;

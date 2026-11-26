@@ -3,7 +3,7 @@
 //
 #include <iostream>
 
-#include<opencv2/opencv.hpp>
+#include <opencv2/opencv.hpp>
 
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
@@ -15,7 +15,7 @@
 #include "UndistortedWebcamPrinter.h"
 
 
-int main () {
+int main() {
     const auto cam = cv::VideoCapture(0);
     if (!cam.isOpened()) {
         std::cerr << "Could not access the webcam.";
@@ -59,10 +59,9 @@ int main () {
     glGetIntegerv(GL_MAJOR_VERSION, &major);
     glGetIntegerv(GL_MINOR_VERSION, &minor);
 
-    if (major < 4 || (major == 4 && minor < 6))
-    {
+    if (major < 4 || (major == 4 && minor < 6)) {
         std::cerr << "OpenGL 4.6 or newer required. Got "
-                  << major << "." << minor << '\n';
+                << major << "." << minor << '\n';
 
         glfwDestroyWindow(window);
         glfwTerminate();
@@ -72,7 +71,9 @@ int main () {
 
     {
         UndistortedWebcamPrinter webcam_printer{cam};
-        PoseEstimatedGeometryPrinter cube_printer{frame_width, frame_height, "images/targets/default.png", camera_matrix, cv::noArray()};
+        PoseEstimatedGeometryPrinter cube_printer{
+            frame_width, frame_height, "images/targets/default.png", camera_matrix, cv::noArray()
+        };
         //GeometryPrinter cube_printer{frame_width, frame_height};
         float theta = 0.0;
         cv::Mat frame;
@@ -112,4 +113,3 @@ int main () {
 
     return 0;
 }
-

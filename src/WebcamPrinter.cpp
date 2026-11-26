@@ -5,19 +5,20 @@
 #include "WebcamPrinter.h"
 #include "constants.h"
 
-WebcamPrinter::WebcamPrinter (const cv::VideoCapture& cam): cam(cam), shaders("shaders/frame.vert", "shaders/frame.frag") {
+WebcamPrinter::WebcamPrinter(const cv::VideoCapture &cam) : cam(cam),
+                                                            shaders("shaders/frame.vert", "shaders/frame.frag") {
     setup_camera_buffers();
     setup_texture_buffers();
 }
 
-WebcamPrinter::~WebcamPrinter () {
+WebcamPrinter::~WebcamPrinter() {
     glDeleteVertexArrays(1, &camera_VAO);
     glDeleteBuffers(1, &camera_VBO);
     glDeleteBuffers(1, &camera_EBO);
     glDeleteTextures(1, &texture);
 }
 
-void WebcamPrinter::setup_camera_buffers () {
+void WebcamPrinter::setup_camera_buffers() {
     glGenVertexArrays(1, &camera_VAO);
     glBindVertexArray(camera_VAO);
 
@@ -47,12 +48,12 @@ void WebcamPrinter::setup_camera_buffers () {
         GL_FLOAT,
         GL_FALSE,
         4 * sizeof(float),
-        reinterpret_cast<void*>(2 * sizeof(float))
+        reinterpret_cast<void *>(2 * sizeof(float))
     );
     glEnableVertexAttribArray(1);
 }
 
-void WebcamPrinter::setup_texture_buffers () {
+void WebcamPrinter::setup_texture_buffers() {
     glGenTextures(1, &texture);
     glBindTexture(GL_TEXTURE_2D, texture);
 
@@ -79,7 +80,7 @@ void WebcamPrinter::setup_texture_buffers () {
     );
 }
 
-int WebcamPrinter::draw (cv::Mat& frame_output) {
+int WebcamPrinter::draw(cv::Mat &frame_output) {
     glDisable(GL_DEPTH_TEST);
 
     const auto ret = cam.read(frame);
@@ -125,4 +126,5 @@ int WebcamPrinter::draw (cv::Mat& frame_output) {
     return 0;
 }
 
-void WebcamPrinter::frame_post_processing(cv::Mat& frame) {};
+void WebcamPrinter::frame_post_processing(cv::Mat &frame) {
+};

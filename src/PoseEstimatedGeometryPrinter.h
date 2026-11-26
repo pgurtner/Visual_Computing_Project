@@ -9,16 +9,18 @@
 #include <opencv2/features2d.hpp>
 
 
-class PoseEstimatedGeometryPrinter: public GeometryPrinter {
+class PoseEstimatedGeometryPrinter : public GeometryPrinter {
 public:
-    PoseEstimatedGeometryPrinter (int width, int height, const std::string& ref_img_path, const cv::Mat& cam_matrix, const cv::_InputOutputArray& dist_coeffs);
+    PoseEstimatedGeometryPrinter(int width, int height, const std::string &ref_img_path, const cv::Mat &cam_matrix,
+                                 const cv::_InputOutputArray &dist_coeffs);
 
 protected:
-    int compute_mvp (float theta, const cv::Mat& input_frame, glm::mat4& mvp) override;
+    int compute_mvp(float theta, const cv::Mat &input_frame, glm::mat4 &mvp) override;
 
 private:
     glm::mat4 compute_opengl_projection();
-    void clean_up_draw_call ();
+
+    void clean_up_draw_call();
 
 
     cv::Mat cam_matrix;
@@ -33,7 +35,7 @@ private:
     // todo: initialize with size
     std::vector<cv::KeyPoint> kps1, kps2;
     cv::Mat desc1, desc2;
-    std::vector<std::vector<cv::DMatch>> matches;
+    std::vector<std::vector<cv::DMatch> > matches;
     std::vector<cv::Point2f> pts1, pts2;
     std::vector<bool> usedWebcamFeatures;
     std::vector<cv::Point3f> objPts;
@@ -43,8 +45,6 @@ private:
     std::vector<cv::Point2f> inlierImg;
     cv::Mat rvec;
     cv::Mat tvec;
-
-
 
 
     int ref_width, ref_height;

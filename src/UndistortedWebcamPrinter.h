@@ -7,12 +7,12 @@
 #include "WebcamPrinter.h"
 
 
-class UndistortedWebcamPrinter: public WebcamPrinter {
+class UndistortedWebcamPrinter : public WebcamPrinter {
 public:
-    explicit UndistortedWebcamPrinter(const cv::VideoCapture& webcam);
+    explicit UndistortedWebcamPrinter(const cv::VideoCapture &webcam);
 
 protected:
-    void frame_post_processing(cv::Mat& frame) override;
+    void frame_post_processing(cv::Mat &frame) override;
 
 private:
     cv::Mat undistort_map1, undistort_map2;

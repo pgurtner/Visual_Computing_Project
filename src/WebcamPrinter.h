@@ -10,16 +10,19 @@
 #include "ShaderProgram.h"
 
 class WebcamPrinter {
-    public:
-    explicit WebcamPrinter(const cv::VideoCapture&);
-    virtual ~WebcamPrinter ();
+public:
+    explicit WebcamPrinter(const cv::VideoCapture &);
+
+    virtual ~WebcamPrinter();
 
     void setup_camera_buffers();
+
     void setup_texture_buffers();
-    virtual int draw (cv::Mat& frame_output);
+
+    virtual int draw(cv::Mat &frame_output);
 
 protected:
-    virtual void frame_post_processing(cv::Mat& distorted_frame);
+    virtual void frame_post_processing(cv::Mat &distorted_frame);
 
     cv::VideoCapture cam;
     cv::Mat frame;

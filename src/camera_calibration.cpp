@@ -14,16 +14,16 @@ int main() {
     for (int row = 0; row < boardSize.height; row++) {
         for (int col = 0; col < boardSize.width; col++) {
             objectPattern.emplace_back(
-                    col * 0.02, // Todo: do the real world scales belong here?
-                    row * 0.02,
-                    0.0f
+                col * 0.02, // Todo: do the real world scales belong here?
+                row * 0.02,
+                0.0f
             );
         }
     }
 
     // ================================ ================================
-    std::vector<std::vector<cv::Point3f>> objectPoints;
-    std::vector<std::vector<cv::Point2f>> imagePoints;
+    std::vector<std::vector<cv::Point3f> > objectPoints;
+    std::vector<std::vector<cv::Point2f> > imagePoints;
 
     std::vector<cv::String> imageFiles;
     cv::glob("./images/calibration/*", imageFiles);
@@ -32,7 +32,7 @@ int main() {
 
     std::cout << "#imageFiles = " << imageFiles.size() << '\n';
     int debugging_counter = 0;
-    for (const auto& filename : imageFiles) {
+    for (const auto &filename: imageFiles) {
         cv::Mat image = cv::imread(filename);
 
         cv::Mat gray;

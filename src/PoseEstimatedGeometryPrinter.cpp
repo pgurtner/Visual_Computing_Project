@@ -7,16 +7,22 @@
 
 #include "constants.h"
 
-PoseEstimatedGeometryPrinter::PoseEstimatedGeometryPrinter (const int width, const int height, const std::string& ref_img_path, const cv::Mat& cam_matrix, const cv::_InputOutputArray& dist_coeffs) : GeometryPrinter(width, height), physical_width(0.065), physical_height(0.065), cam_matrix(cam_matrix), dist_coeffs(dist_coeffs) {
+PoseEstimatedGeometryPrinter::PoseEstimatedGeometryPrinter(const int width, const int height,
+                                                           const std::string &ref_img_path, const cv::Mat &cam_matrix,
+                                                           const cv::_InputOutputArray &
+                                                           dist_coeffs) : GeometryPrinter(width, height),
+                                                                          physical_width(0.065), physical_height(0.065),
+                                                                          cam_matrix(cam_matrix),
+                                                                          dist_coeffs(dist_coeffs) {
     const cv::Mat ref = cv::imread(ref_img_path, cv::IMREAD_GRAYSCALE);
     if (ref.empty()) {
-        throw std::runtime_error ("Could not load reference image.");
+        throw std::runtime_error("Could not load reference image.");
     }
 
     ref_width = ref.cols;
     ref_height = ref.rows;
 
-    sift = cv::SIFT::create( 2000);
+    sift = cv::SIFT::create(2000);
     sift->detectAndCompute(ref, cv::noArray(), kps1, desc1);
 
     matcher = cv::BFMatcher::create(cv::NORM_L2);
@@ -28,25 +34,25 @@ PoseEstimatedGeometryPrinter::PoseEstimatedGeometryPrinter (const int width, con
     // todo what does this constructor do?
     model = glm::mat4(1.0f);
     model = glm::translate(model, glm::vec3(
-        physical_width / 2.0f,
-        physical_height / 2.0f,
-        -physical_width / 2.0f
-    ));
+                               physical_width / 2.0f,
+                               physical_height / 2.0f,
+                               -physical_width / 2.0f
+                           ));
 
     model = glm::scale(model, glm::vec3(
-        physical_width / 2.0f,
-        physical_height / 2.0f,
-        physical_width / 2.0f
-    ));
+                           physical_width / 2.0f,
+                           physical_height / 2.0f,
+                           physical_width / 2.0f
+                       ));
 }
 
-int PoseEstimatedGeometryPrinter::compute_mvp (const float theta, const cv::Mat& input_frame, glm::mat4& mvp) {
+int PoseEstimatedGeometryPrinter::compute_mvp(const float theta, const cv::Mat &input_frame, glm::mat4 &mvp) {
     sift->detectAndCompute(input_frame, cv::noArray(), kps2, desc2);
     matcher->knnMatch(desc1, desc2, matches, 2);
 
     // enforce one-sided 1:1 mapping
     usedWebcamFeatures.assign(desc2.rows, false);
-    for (const auto& match : matches) {
+    for (const auto &match: matches) {
         if (match.size() < 2) continue;
 
         if (match[0].distance < 0.8 * match[1].distance) {
@@ -72,15 +78,17 @@ int PoseEstimatedGeometryPrinter::compute_mvp (const float theta, const cv::Mat&
 
     // find homography ===============================================
     // TODO: use actual scaling factors
-    const float scaleX_ = physical_width / static_cast<float>(ref_width);//0.21/640; //physicalWidth / imageWidth (e.g. 0.21m / 640px)
-    const float scaleY_ = physical_height / static_cast<float>(ref_height);//0.15/480; //physicalHeight / imageHeight (e.g. 0.15m / 480px)
+    const float scaleX_ = physical_width / static_cast<float>(ref_width);
+    //0.21/640; //physicalWidth / imageWidth (e.g. 0.21m / 640px)
+    const float scaleY_ = physical_height / static_cast<float>(ref_height);
+    //0.15/480; //physicalHeight / imageHeight (e.g. 0.15m / 480px)
 
-    for (const auto& p : pts1)
+    for (const auto &p: pts1)
         objPts.push_back({
-        p.x * scaleX_, // pixel col → metric X
-        p.y * scaleY_, // pixel row → metric Y
-        0.0f // Z = 0 by assumption
-            });
+            p.x * scaleX_, // pixel col → metric X
+            p.y * scaleY_, // pixel row → metric Y
+            0.0f // Z = 0 by assumption
+        });
 
     // - find inliers with ransac
     const bool ok = cv::solvePnPRansac(
@@ -93,7 +101,7 @@ int PoseEstimatedGeometryPrinter::compute_mvp (const float theta, const cv::Mat&
         /*confidence=*/0.99,
         inliers,
         cv::SOLVEPNP_ITERATIVE
-        );
+    );
 
     if (!ok || inliers.size() < 4) {
         // no homography found
@@ -102,15 +110,14 @@ int PoseEstimatedGeometryPrinter::compute_mvp (const float theta, const cv::Mat&
     }
 
     // Refine on inliers only
-    for (const int idx : inliers)
-    {
+    for (const int idx: inliers) {
         inlierObj.push_back(objPts[idx]);
         inlierImg.push_back(pts2[idx]);
     }
 
     cv::solvePnP(inlierObj, inlierImg, cam_matrix, dist_coeffs,
-    rvec, tvec, /*useExtrinsicGuess=*/true,
-    cv::SOLVEPNP_ITERATIVE);
+                 rvec, tvec, /*useExtrinsicGuess=*/true,
+                 cv::SOLVEPNP_ITERATIVE);
 
     // set MVP matrix
     // todo handle distortion
@@ -118,9 +125,9 @@ int PoseEstimatedGeometryPrinter::compute_mvp (const float theta, const cv::Mat&
     cv::Rodrigues(rvec, R);
 
     const glm::mat4 view(
-        R.at<double>(0,0), -R.at<double>(1, 0), -R.at<double>(2, 0), 0.0,
-        R.at<double>(0,1), -R.at<double>(1, 1), -R.at<double>(2, 1), 0.0,
-        R.at<double>(0,2), -R.at<double>(1, 2), -R.at<double>(2, 2), 0.0,
+        R.at<double>(0, 0), -R.at<double>(1, 0), -R.at<double>(2, 0), 0.0,
+        R.at<double>(0, 1), -R.at<double>(1, 1), -R.at<double>(2, 1), 0.0,
+        R.at<double>(0, 2), -R.at<double>(1, 2), -R.at<double>(2, 2), 0.0,
         tvec.at<double>(0), -tvec.at<double>(1), -tvec.at<double>(2), 1.0);
 
     mvp = opengl_projection * view * model;
@@ -132,10 +139,9 @@ int PoseEstimatedGeometryPrinter::compute_mvp (const float theta, const cv::Mat&
 
 // approach by [Song Ho Ahn](https://www.songho.ca/opengl/gl_projectionmatrix.html#overview) (accessed on 26.11.2026), Claude gives equivalent results
 glm::mat4 PoseEstimatedGeometryPrinter::compute_opengl_projection() {
-
     // this depends on cam_matrix actually being a double matrix
-    const double fx = cam_matrix.at<double>(0,0);
-    const double fy = cam_matrix.at<double>(1,1);
+    const double fx = cam_matrix.at<double>(0, 0);
+    const double fy = cam_matrix.at<double>(1, 1);
     const double cx = cam_matrix.at<double>(0, 2);
     const double cy = cam_matrix.at<double>(1, 2);
 
@@ -144,19 +150,19 @@ glm::mat4 PoseEstimatedGeometryPrinter::compute_opengl_projection() {
     constexpr double far = 10.0;
 
     // todo: understand these, constructed by claude, seems like basic geometry
-    double l = -near * cx / fx,         r = near * (width  - cx) / fx;
-    double t =  near * cy / fy,         b = -near * (height - cy) / fy;
+    double l = -near * cx / fx, r = near * (width - cx) / fx;
+    double t = near * cy / fy, b = -near * (height - cy) / fy;
 
     const glm::mat4 P(
-        2*near/(r - l), 0.0, 0.0, 0.0,
-        0.0, 2*near/(t-b), 0.0, 0.0,
-        (r+l)/(r-l), (t+b)/(t-b), -(far+near)/(far-near), -1.0,
-        0.0, 0.0, -2*far*near/(far-near), 0.0);
+        2 * near / (r - l), 0.0, 0.0, 0.0,
+        0.0, 2 * near / (t - b), 0.0, 0.0,
+        (r + l) / (r - l), (t + b) / (t - b), -(far + near) / (far - near), -1.0,
+        0.0, 0.0, -2 * far * near / (far - near), 0.0);
 
     return P;
 }
 
-void PoseEstimatedGeometryPrinter::clean_up_draw_call () {
+void PoseEstimatedGeometryPrinter::clean_up_draw_call() {
     // empty vectors ========================================0
     pts1.clear();
     pts2.clear();
