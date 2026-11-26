@@ -5,7 +5,7 @@
 #include "PoseEstimatedGeometryPrinter.h"
 #include <glm/gtc/matrix_transform.hpp>
 
-#include "constants.h"
+#include "../constants.h"
 
 PoseEstimatedGeometryPrinter::PoseEstimatedGeometryPrinter(const int width, const int height,
                                                            const std::string &ref_img_path, const cv::Mat &cam_matrix,
@@ -48,6 +48,12 @@ PoseEstimatedGeometryPrinter::PoseEstimatedGeometryPrinter(const int width, cons
 
 int PoseEstimatedGeometryPrinter::compute_mvp(const float theta, const cv::Mat &input_frame, glm::mat4 &mvp) {
     sift->detectAndCompute(input_frame, cv::noArray(), kps2, desc2);
+
+    if (desc2.empty()) {
+        // no features in webcam
+        return 1;
+    }
+
     matcher->knnMatch(desc1, desc2, matches, 2);
 
     // enforce one-sided 1:1 mapping
@@ -91,6 +97,7 @@ int PoseEstimatedGeometryPrinter::compute_mvp(const float theta, const cv::Mat &
         });
 
     // - find inliers with ransac
+    // todo: claude said ippe is better for coplanar points, understand this and make own decision
     const bool ok = cv::solvePnPRansac(
         objPts, pts2,
         cam_matrix, dist_coeffs,
@@ -100,7 +107,7 @@ int PoseEstimatedGeometryPrinter::compute_mvp(const float theta, const cv::Mat &
         /*reprojectionError=*/4.0f,
         /*confidence=*/0.99,
         inliers,
-        cv::SOLVEPNP_ITERATIVE
+        cv::SOLVEPNP_IPPE
     );
 
     if (!ok || inliers.size() < 4) {
@@ -115,9 +122,10 @@ int PoseEstimatedGeometryPrinter::compute_mvp(const float theta, const cv::Mat &
         inlierImg.push_back(pts2[idx]);
     }
 
+    // todo: claude said ippe is better for coplanar points, understand this and make own decision
     cv::solvePnP(inlierObj, inlierImg, cam_matrix, dist_coeffs,
                  rvec, tvec, /*useExtrinsicGuess=*/true,
-                 cv::SOLVEPNP_ITERATIVE);
+                 cv::SOLVEPNP_IPPE);
 
     // set MVP matrix
     // todo handle distortion

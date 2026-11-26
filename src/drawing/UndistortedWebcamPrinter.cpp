@@ -1,7 +1,7 @@
 //
 // Created by uni on 11/26/26.
 //
-#include "constants.h"
+#include "../constants.h"
 #include "UndistortedWebcamPrinter.h"
 
 UndistortedWebcamPrinter::UndistortedWebcamPrinter(const cv::VideoCapture &webcam) : WebcamPrinter(webcam) {

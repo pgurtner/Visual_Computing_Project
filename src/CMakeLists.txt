@@ -2,17 +2,17 @@ add_executable(Main
         main.cpp
         ShaderProgram.cpp
         ShaderProgram.h
-        WebcamPrinter.cpp
-        WebcamPrinter.h
-        GeometryPrinter.cpp
-        GeometryPrinter.h
+        drawing/WebcamPrinter.cpp
+        drawing/WebcamPrinter.h
+        drawing/GeometryPrinter.cpp
+        drawing/GeometryPrinter.h
         constants.h
-        PoseEstimatedGeometryPrinter.cpp
-        PoseEstimatedGeometryPrinter.h
+        drawing/PoseEstimatedGeometryPrinter.cpp
+        drawing/PoseEstimatedGeometryPrinter.h
 
         ${CMAKE_SOURCE_DIR}/external/glad/src/glad.c
-        UndistortedWebcamPrinter.cpp
-        UndistortedWebcamPrinter.h
+        drawing/UndistortedWebcamPrinter.cpp
+        drawing/UndistortedWebcamPrinter.h
 )
 
 add_executable(CameraCalibration

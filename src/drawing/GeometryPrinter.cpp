@@ -4,7 +4,7 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 #include "GeometryPrinter.h"
-#include "constants.h"
+#include "../constants.h"
 
 GeometryPrinter::GeometryPrinter (const int width, const int height): shaders("shaders/triangle.vert", "shaders/triangle.frag"), width(width), height(height) {
     glGenVertexArrays(1, &cube_VAO);

@@ -9,7 +9,7 @@
 #include <opencv2/opencv.hpp>
 
 
-#include "ShaderProgram.h"
+#include "../ShaderProgram.h"
 
 class GeometryPrinter {
 public:

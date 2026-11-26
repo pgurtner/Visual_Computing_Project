@@ -7,7 +7,7 @@
 
 #include <opencv2/opencv.hpp>
 #include <glad/glad.h>
-#include "ShaderProgram.h"
+#include "../ShaderProgram.h"
 
 class WebcamPrinter {
 public:

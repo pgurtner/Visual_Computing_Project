@@ -8,11 +8,11 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
-#include "GeometryPrinter.h"
-#include "WebcamPrinter.h"
+#include "drawing/GeometryPrinter.h"
+#include "drawing/WebcamPrinter.h"
 #include "constants.h"
-#include "PoseEstimatedGeometryPrinter.h"
-#include "UndistortedWebcamPrinter.h"
+#include "drawing/PoseEstimatedGeometryPrinter.h"
+#include "drawing/UndistortedWebcamPrinter.h"
 
 
 int main() {

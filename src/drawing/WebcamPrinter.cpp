@@ -3,7 +3,7 @@
 //
 
 #include "WebcamPrinter.h"
-#include "constants.h"
+#include "../constants.h"
 
 WebcamPrinter::WebcamPrinter(const cv::VideoCapture &cam) : cam(cam),
                                                             shaders("shaders/frame.vert", "shaders/frame.frag") {
