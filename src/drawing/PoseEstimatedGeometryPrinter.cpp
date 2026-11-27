@@ -3,6 +3,7 @@
 //
 
 #include "PoseEstimatedGeometryPrinter.h"
+#include "FeaturePrinter.h"
 #include <glm/gtc/matrix_transform.hpp>
 
 #include "../constants.h"
@@ -11,6 +12,7 @@ PoseEstimatedGeometryPrinter::PoseEstimatedGeometryPrinter(const int width, cons
                                                            const std::string &ref_img_path, const cv::Mat &cam_matrix,
                                                            const cv::_InputOutputArray &
                                                            dist_coeffs) : GeometryPrinter(width, height),
+                                                                          feature_printer(width, height),
                                                                           physical_width(0.065), physical_height(0.065),
                                                                           cam_matrix(cam_matrix),
                                                                           dist_coeffs(dist_coeffs) {
@@ -46,7 +48,19 @@ PoseEstimatedGeometryPrinter::PoseEstimatedGeometryPrinter(const int width, cons
                        ));
 }
 
+int PoseEstimatedGeometryPrinter::draw(float theta, const cv::Mat &input_frame) {
+    const int status = GeometryPrinter::draw(theta, input_frame);
+
+    // todo: this is extremely implicit input from the compute_mvp call and breaks very easily when changing the code structure, maybe add a post_drawing_call method to the parent class instead
+    feature_printer.draw(kps2, glm::vec4(0.0, 0.0, 0.0, 1.0));
+    feature_printer.draw(pts2, glm::vec4(1.0, 0.0, 0.0, 1.0));
+
+    return status;
+}
+
 int PoseEstimatedGeometryPrinter::compute_mvp(const float theta, const cv::Mat &input_frame, glm::mat4 &mvp) {
+    clean_up_draw_call();
+
     sift->detectAndCompute(input_frame, cv::noArray(), kps2, desc2);
 
     if (desc2.empty()) {
@@ -56,29 +70,11 @@ int PoseEstimatedGeometryPrinter::compute_mvp(const float theta, const cv::Mat &
 
     matcher->knnMatch(desc1, desc2, matches, 2);
 
-    // enforce one-sided 1:1 mapping
-    usedWebcamFeatures.assign(desc2.rows, false);
-    for (const auto &match: matches) {
-        if (match.size() < 2) continue;
-
-        if (match[0].distance < 0.8 * match[1].distance) {
-            const int webcamIdx = match[0].trainIdx;
-
-            // enforce a 1:1 feature mapping
-            // it seemed like far too many features got mapped from reference to webcam
-            // no idea if this is a proper solution
-            if (!usedWebcamFeatures[webcamIdx]) {
-                pts1.push_back(kps1[match[0].queryIdx].pt);
-                pts2.push_back(kps2[match[0].trainIdx].pt);
-
-                usedWebcamFeatures[webcamIdx] = true;
-            }
-        }
-    }
+    // several other options available, see below
+    pick_matches_by_ratio();
 
     if (pts1.size() < 4) {
         // too few matched keypoints
-        clean_up_draw_call();
         return 1;
     }
 
@@ -112,7 +108,6 @@ int PoseEstimatedGeometryPrinter::compute_mvp(const float theta, const cv::Mat &
 
     if (!ok || inliers.size() < 4) {
         // no homography found
-        clean_up_draw_call();
         return 1;
     }
 
@@ -139,8 +134,6 @@ int PoseEstimatedGeometryPrinter::compute_mvp(const float theta, const cv::Mat &
         tvec.at<double>(0), -tvec.at<double>(1), -tvec.at<double>(2), 1.0);
 
     mvp = opengl_projection * view * model;
-
-    clean_up_draw_call();
 
     return 0;
 }
@@ -182,4 +175,68 @@ void PoseEstimatedGeometryPrinter::clean_up_draw_call() {
     // todo: are these necessary or are they overwritten either way by the respective methods?
     matches.clear();
     kps2.clear();
+}
+
+void PoseEstimatedGeometryPrinter::pick_matches() {
+    for (const auto &match: matches) {
+        if (match.size() < 2) continue;
+
+        if (match[0].distance < 0.8 * match[1].distance) {
+            pts1.push_back(kps1[match[0].queryIdx].pt);
+            pts2.push_back(kps2[match[0].trainIdx].pt);
+        }
+    }
+}
+
+void PoseEstimatedGeometryPrinter::pick_matches_by_ratio() {
+}
+
+// todo: both bijection approaches are implemented greedily, their performance might be improved by computing the global optimum under the bijection restriction
+void PoseEstimatedGeometryPrinter::pick_matches_with_bijection() {
+    // enforce bijection
+    usedReferenceFeatures.assign(desc1.rows, false);
+    usedWebcamFeatures.assign(desc2.rows, false);
+
+    for (const auto &match: matches) {
+        if (match.size() < 2) continue;
+
+        if (match[0].distance < 0.8 * match[1].distance) {
+            const int refIdx = match[0].queryIdx;
+            const int webcamIdx = match[0].trainIdx;
+
+            // enforce a 1:1 feature mapping
+            // it seemed like far too many features got mapped from reference to webcam
+            // no idea if this is a proper solution
+            if (!usedReferenceFeatures[refIdx] && !usedWebcamFeatures[webcamIdx]) {
+                pts1.push_back(kps1[match[0].queryIdx].pt);
+                pts2.push_back(kps2[match[0].trainIdx].pt);
+
+                usedReferenceFeatures[refIdx] = true;
+                usedWebcamFeatures[webcamIdx] = true;
+            }
+        }
+    }
+}
+
+void PoseEstimatedGeometryPrinter::pick_matches_with_onesided_bijection() {
+    // the found matches depend on the iteration order
+    // enforce one-sided 1:1 mapping
+    usedWebcamFeatures.assign(desc2.rows, false);
+    for (const auto &match: matches) {
+        if (match.size() < 2) continue;
+
+        if (match[0].distance < 0.8 * match[1].distance) {
+            const int webcamIdx = match[0].trainIdx;
+
+            // enforce a 1:1 feature mapping
+            // it seemed like far too many features got mapped from reference to webcam
+            // no idea if this is a proper solution
+            if (!usedWebcamFeatures[webcamIdx]) {
+                pts1.push_back(kps1[match[0].queryIdx].pt);
+                pts2.push_back(kps2[match[0].trainIdx].pt);
+
+                usedWebcamFeatures[webcamIdx] = true;
+            }
+        }
+    }
 }

@@ -63,6 +63,11 @@ void ShaderProgram::setVec4(const std::string &varName, const glm::vec4 &value) 
     glUniform4fv(varID, 1, &value[0]);
 }
 
+void ShaderProgram::setVec2(const std::string &varName, const glm::vec2 &value) const {
+    const GLint varID = glGetUniformLocation(_id, varName.c_str());
+    glUniform2fv(varID, 1, &value[0]);
+}
+
 void ShaderProgram::setMat4(const std::string &varName, const glm::mat4 &value) const {
     const GLint m_MVPID = glGetUniformLocation(_id, varName.c_str());
     glUniformMatrix4fv(m_MVPID, 1, GL_FALSE, &value[0][0]);

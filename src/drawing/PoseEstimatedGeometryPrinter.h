@@ -8,11 +8,15 @@
 #include <opencv2/opencv.hpp>
 #include <opencv2/features2d.hpp>
 
+#include "FeaturePrinter.h"
+
 
 class PoseEstimatedGeometryPrinter : public GeometryPrinter {
 public:
     PoseEstimatedGeometryPrinter(int width, int height, const std::string &ref_img_path, const cv::Mat &cam_matrix,
                                  const cv::_InputOutputArray &dist_coeffs);
+
+    int draw(float theta, const cv::Mat &input_frame) override;
 
 protected:
     int compute_mvp(float theta, const cv::Mat &input_frame, glm::mat4 &mvp) override;
@@ -20,8 +24,17 @@ protected:
 private:
     glm::mat4 compute_opengl_projection();
 
+    void pick_matches();
+
+    void pick_matches_by_ratio();
+
+    void pick_matches_with_bijection();
+
+    void pick_matches_with_onesided_bijection();
+
     void clean_up_draw_call();
 
+    FeaturePrinter feature_printer;
 
     cv::Mat cam_matrix;
     cv::_InputOutputArray dist_coeffs;
@@ -38,6 +51,7 @@ private:
     std::vector<std::vector<cv::DMatch> > matches;
     std::vector<cv::Point2f> pts1, pts2;
     std::vector<bool> usedWebcamFeatures;
+    std::vector<bool> usedReferenceFeatures;
     std::vector<cv::Point3f> objPts;
 
     std::vector<int> inliers;

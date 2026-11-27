@@ -25,6 +25,8 @@ public:
 
     void setVec4(const std::string &varName, const glm::vec4 &value) const;
 
+    void setVec2(const std::string &varName, const glm::vec2 &value) const;
+
     void setMat4(const std::string &varName, const glm::mat4 &value) const;
 
     void setInt1(const std::string &varName, int value) const;

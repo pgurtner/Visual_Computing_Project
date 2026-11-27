@@ -13,6 +13,8 @@ add_executable(Main
         ${CMAKE_SOURCE_DIR}/external/glad/src/glad.c
         drawing/UndistortedWebcamPrinter.cpp
         drawing/UndistortedWebcamPrinter.h
+        drawing/FeaturePrinter.cpp
+        drawing/FeaturePrinter.h
 )
 
 add_executable(CameraCalibration
