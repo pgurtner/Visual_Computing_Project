@@ -60,14 +60,13 @@ const std::vector<GLuint> camera_canvas_indices = {
 
 // todo update to improved camera parameters, these are from assignment 2 with rms around 0.72
 const cv::Mat camera_matrix = (cv::Mat_<double>(3, 3) <<
-                               1165.973990268722, 0, 948.4266468945146,
-                               0, 1169.801765931403, 532.6972418223444,
-                               0, 0, 1
+                               1138.029032156122, 0.0, 948.2439664377225,
+                               0.0, 1138.386376534321, 551.2355464271384,
+                               0.0, 0.0, 1.0
 );
 
 const cv::Mat distortion_coefficients = (cv::Mat_<double>(1, 5) <<
-                                         0.04695053907017958, 0.03864341811123936, -0.004582807611581076, -
-                                         0.0004132539769253393, -0.1862386637505793);
-
+                                         0.04665936193552789, -0.06537684909766786, 0.001407235335730528, -
+                                         0.0003732660070107064, -0.001691885082657022);
 
 #endif //VCPROJECT_CONSTANTS_H

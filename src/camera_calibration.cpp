@@ -7,15 +7,15 @@
 
 int main() {
     // calibration ==========================================================
-    const cv::Size boardSize(12, 7);
+    const cv::Size boardSize(9, 6);
 
     // =================================================================
     std::vector<cv::Point3f> objectPattern;
     for (int row = 0; row < boardSize.height; row++) {
         for (int col = 0; col < boardSize.width; col++) {
             objectPattern.emplace_back(
-                col * 0.02, // Todo: do the real world scales belong here?
-                row * 0.02,
+                col * 0.035, // Todo: do the real world scales belong here?
+                row * 0.035,
                 0.0f
             );
         }
@@ -26,7 +26,7 @@ int main() {
     std::vector<std::vector<cv::Point2f> > imagePoints;
 
     std::vector<cv::String> imageFiles;
-    cv::glob("./images/calibration/*", imageFiles);
+    cv::glob("./images/calibration/webcam/*", imageFiles);
 
     cv::Size imageSize;
 
