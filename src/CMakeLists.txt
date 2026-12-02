@@ -10,11 +10,19 @@ add_executable(Main
         drawing/PoseEstimatedGeometryPrinter.cpp
         drawing/PoseEstimatedGeometryPrinter.h
 
-        ${CMAKE_SOURCE_DIR}/external/glad/src/glad.c
         drawing/UndistortedWebcamPrinter.cpp
         drawing/UndistortedWebcamPrinter.h
         drawing/FeaturePrinter.cpp
         drawing/FeaturePrinter.h
+        drawing/models/Mesh.cpp
+        drawing/models/Mesh.h
+        drawing/models/Model.cpp
+        drawing/models/Model.h
+        drawing/models/ModelPrinter.cpp
+        drawing/models/ModelPrinter.h
+
+        ${CMAKE_SOURCE_DIR}/external/glad/src/glad.c
+        ${CMAKE_SOURCE_DIR}/external/stb/stb_image.h
 )
 
 add_executable(CameraCalibration
