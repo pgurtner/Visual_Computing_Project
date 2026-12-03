@@ -1,4 +1,7 @@
 add_executable(Main
+        ${CMAKE_SOURCE_DIR}/external/glad/src/glad.c
+        ${CMAKE_SOURCE_DIR}/external/stb/stb_image.h
+
         main.cpp
         ShaderProgram.cpp
         ShaderProgram.h
@@ -9,7 +12,6 @@ add_executable(Main
         constants.h
         drawing/PoseEstimatedGeometryPrinter.cpp
         drawing/PoseEstimatedGeometryPrinter.h
-
         drawing/UndistortedWebcamPrinter.cpp
         drawing/UndistortedWebcamPrinter.h
         drawing/FeaturePrinter.cpp
@@ -20,9 +22,8 @@ add_executable(Main
         drawing/models/Model.h
         drawing/models/ModelPrinter.cpp
         drawing/models/ModelPrinter.h
-
-        ${CMAKE_SOURCE_DIR}/external/glad/src/glad.c
-        ${CMAKE_SOURCE_DIR}/external/stb/stb_image.h
+        drawing/FeatureMatcher.cpp
+        drawing/FeatureMatcher.h
 )
 
 add_executable(CameraCalibration
@@ -44,6 +45,13 @@ add_custom_command(TARGET Main POST_BUILD # workaround for clion
         "${CMAKE_SOURCE_DIR}/images"
         "$<TARGET_FILE_DIR:Main>/images"
 )
+
+add_custom_command(TARGET Main POST_BUILD # workaround for clion
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_SOURCE_DIR}/models"
+        "$<TARGET_FILE_DIR:Main>/models"
+)
+
 
 add_custom_command(TARGET CameraCalibration POST_BUILD # workaround for clion
         COMMAND ${CMAKE_COMMAND} -E copy_directory
