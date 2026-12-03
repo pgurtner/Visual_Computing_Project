@@ -13,16 +13,33 @@
 
 class ModelPrinter {
 public:
-    explicit ModelPrinter(const std::string &model_path, int frame_width, int frame_height,
-                          const std::string &ref_img_path, const cv::Mat &cam_matrix,
+    explicit ModelPrinter(int frame_width, int frame_height,
+                          const cv::Mat &cam_matrix,
                           const cv::_InputOutputArray &dist_coeffs);
 
-    int draw(const cv::Mat &input_frame);
+    int draw(const cv::Mat &input_frame, int periodic_counter);
 
 private:
-    Model model;
-    FeatureMatcher feature_matcher;
-    FeaturePrinter feature_printer;
+    void init_pkmn(const std::string &target_path, const std::string &model_path);
+    int select_pkmn(const cv::Mat &input_frame) const;
+
+    cv::Mat camera_matrix;
+    cv::_InputOutputArray dist_coefficients;
+    int frame_width;
+    int frame_height;
+
+    cv::Ptr<cv::SIFT> sift;
+    cv::Ptr<cv::BFMatcher> matcher;
+
+    // don't want to handle move semantics, so separate vectors it is
+    std::vector<Model> models;
+    std::vector<FeatureMatcher> feature_matchers;
+    std::vector<std::vector<cv::KeyPoint>> keypoints;
+    std::vector<cv::Mat> descriptors;
+    std::vector<float> target_widths;
+    std::vector<float> target_heights;
+
+    int current_pkmn;
 };
 
 

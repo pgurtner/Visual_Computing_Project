@@ -16,9 +16,9 @@ public:
 
     ~ShaderProgram();
 
-    ShaderProgram(const ShaderProgram &) = delete;
-
-    ShaderProgram &operator=(const ShaderProgram &) = delete;
+    // ShaderProgram(const ShaderProgram &) = delete;
+    //
+    // ShaderProgram &operator=(const ShaderProgram &) = delete;
 
     // has to be used before setting any uniforms because glUniformX works on the currently active shader program
     void use() const;

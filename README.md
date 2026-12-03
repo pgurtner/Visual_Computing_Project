@@ -61,20 +61,16 @@ we don't have to display the reference image right? Then we can avoid the tediou
 ## todo
 
 0. Pokémon implementieren: https://learnopengl.com/Model-Loading/Assimp
-    1. tutorial durchgehen
-    2. tutorial mit Glumanda implementieren
-    3. Zeug für Kartenerkennung
-    4. möglichst auch noch richtige Animationen draus machen
-    5. load a model only after its Pokémon was detected to reduce start times
+    6. check all the why does learnopengl.com do this?
 1. Standard-Experimente für basic geometry und Pokémon überlegen
+    1. das jitter und instabile Achse untersuchen: parameter von ransac aufruf, verschiedene pair picking algorithmen,
+       gescheit untersuchen welche Situationen besonders problematisch sind, auch bissi anderes Zeug schon mal, Fehlermetrik: wie oft pro Minute schlägt die pose estimation fehl
 2. Code für Experimente schreiben
 4. versuchen Probleme wie jitter zu verbessern
 5. Report anfangen und Plan machen: wirklich klar abklären, ob das reiner Code report sein soll und ich z. B. an keiner
    Stelle OpenGL-Zeugs oder z. B. SIFT on their own erklären soll
 6. use release compile mode for performance tests
 
-
-4. understand model matrix
 5. test distortion handling
 
 note: A3 checkerboard tile side lengths are 3.5 cm
@@ -89,7 +85,8 @@ note: A3 checkerboard tile side lengths are 3.5 cm
     * was reduced by improved intrinsic camera parameters, maybe measure this as an experiment
     * the rudimentary 1:1 mapping should be replaced by something better that doesn't depend on iteration order, that
       might cause flickering or the random mirroring
-* sometimes the cube is printed on the back of the phone
+* sometimes the cube is printed on the back of the phone, same happens with Charmander, it gets mirrored in the
+  x-y-plane
 * something about the reference scale mentioned by claude:
 
 > Reference scale: physicalWidth/physicalHeight are hardcoded to 0.065 while the scale divides by the reference image's
@@ -118,6 +115,7 @@ note: A3 checkerboard tile side lengths are 3.5 cm
   Homographie für die pose estimation
 * dann 3d Pokémon-Modell abbilden
 * todo: wo kriegt man die möglichst legal her? Wikis haben die denke ich nicht rumliegen
+* models von https://models.spriters-resource.com/3ds/pokemonxy/asset/291943/
 
 # experiments
 

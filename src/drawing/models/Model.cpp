@@ -94,7 +94,7 @@ Mesh Model::process_mesh(const aiMesh *mesh, const aiScene *scene) {
         temp_vector.z = mesh->mVertices[i].z;
         vertex.Position = temp_vector;
 
-        // todo: where would the normals even be used? In the shaders?
+        // todo: this should be unused in this project, check and then remove
         if (mesh->HasNormals()) {
             temp_vector.x = mesh->mNormals[i].x;
             temp_vector.y = mesh->mNormals[i].y;
@@ -131,8 +131,6 @@ Mesh Model::process_mesh(const aiMesh *mesh, const aiScene *scene) {
     std::vector<Texture> specular_maps = load_material_textures(material, aiTextureType_SPECULAR, "texture_specular");
     textures.insert(textures.end(), specular_maps.begin(), specular_maps.end());
 
-    // todo: learnopengl.com loads normal and height maps here, what are they for?
-
     return {vertices, indices, textures};
 }
 
@@ -157,11 +155,11 @@ std::vector<Texture> Model::load_material_textures(const aiMaterial *material, c
 void Model::draw(const glm::mat4 &mvp) const {
     glm::mat4 model(1.0f);
 
-    model = glm::translate(model, glm::vec3(physical_width / 2.0f, physical_height / 2.0f, 0.0f));
+    model = glm::translate(model, glm::vec3(physical_width / 2.0f, physical_height, 0.0f));
 
     model = glm::rotate(model, glm::radians(90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
 
-    constexpr float factor = 0.003;
+    constexpr float factor = 0.001;
     model = glm::scale(model, glm::vec3(
                            factor, factor, factor
                        ));

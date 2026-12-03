@@ -9,7 +9,7 @@
 
 Mesh::Mesh(std::vector<Vertex> verts, std::vector<GLuint> inds,
            std::vector<Texture> texts) : vertices(std::move(verts)), indices(std::move(inds)),
-                                            textures(std::move(texts)) {
+                                         textures(std::move(texts)) {
     glGenVertexArrays(1, &VAO);
     glGenBuffers(1, &VBO);
     glGenBuffers(1, &EBO);
@@ -31,7 +31,8 @@ Mesh::Mesh(std::vector<Vertex> verts, std::vector<GLuint> inds,
     glEnableVertexAttribArray(2);
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void *) offsetof(Vertex, TexCoords));
 
-    // todo: learnopgengl.com uses here glBindVertexArray(0); what would this even do?
+    // todo: why do this?
+    glBindVertexArray(0);
 }
 
 void Mesh::draw(const ShaderProgram &shaders) const {
@@ -63,5 +64,4 @@ void Mesh::draw(const ShaderProgram &shaders) const {
 
     // todo why is this needed?
     glActiveTexture(GL_TEXTURE0);
-
 }

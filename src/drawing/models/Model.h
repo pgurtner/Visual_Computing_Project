@@ -17,7 +17,7 @@
 // todo: check if textures are reused and if so, implement class-global textures list to avoid reloading
 class Model {
 public:
-    explicit Model(std::string const &file_path);
+    Model(std::string const &file_path);
 
     void draw(const glm::mat4 &mvp) const;
 
@@ -26,7 +26,8 @@ private:
 
     Mesh process_mesh(const aiMesh *mesh, const aiScene *scene);
 
-    std::vector<Texture> load_material_textures(const aiMaterial *material, aiTextureType type, const std::string& type_name) const;
+    std::vector<Texture> load_material_textures(const aiMaterial *material, aiTextureType type,
+                                                const std::string &type_name) const;
 
     std::vector<Mesh> meshes;
     std::string directory;

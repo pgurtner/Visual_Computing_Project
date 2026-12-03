@@ -70,6 +70,7 @@ const cv::Mat distortion_coefficients = (cv::Mat_<double>(1, 5) <<
 
 // large printout ar target from lecture: 20 x 20 cm
 // ar target on phone: 6.5 x 6.5 cm
+// todo pkmn cards have varying physical sizes
 constexpr double physical_width = 0.2;
 constexpr double physical_height = 0.2;
 
