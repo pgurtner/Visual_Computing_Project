@@ -1,5 +1,6 @@
 /models/
-
+/images/targets/pkmn
+.idea
 # Prerequisites
 *.d
 
