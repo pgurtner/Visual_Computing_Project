@@ -58,7 +58,6 @@ const std::vector<GLuint> camera_canvas_indices = {
     2, 3, 0
 };
 
-// todo update to improved camera parameters, these are from assignment 2 with rms around 0.72
 const cv::Mat camera_matrix = (cv::Mat_<double>(3, 3) <<
                                1138.029032156122, 0.0, 948.2439664377225,
                                0.0, 1138.386376534321, 551.2355464271384,
@@ -68,5 +67,10 @@ const cv::Mat camera_matrix = (cv::Mat_<double>(3, 3) <<
 const cv::Mat distortion_coefficients = (cv::Mat_<double>(1, 5) <<
                                          0.04665936193552789, -0.06537684909766786, 0.001407235335730528, -
                                          0.0003732660070107064, -0.001691885082657022);
+
+// large printout ar target from lecture: 20 x 20 cm
+// ar target on phone: 6.5 x 6.5 cm
+constexpr double physical_width = 0.2;
+constexpr double physical_height = 0.2;
 
 #endif //VCPROJECT_CONSTANTS_H
