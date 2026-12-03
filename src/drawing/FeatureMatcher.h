@@ -12,7 +12,7 @@
 
 class FeatureMatcher {
 public:
-    FeatureMatcher(int width, int height, const std::string &ref_img_path, const cv::Mat &cam_matrix,
+    FeatureMatcher(int frame_width, int frame_height, const std::string &ref_img_path, const cv::Mat &camera_matrix,
                    const cv::_InputOutputArray &dist_coeffs);
 
     int compute_mvp(float theta, const cv::Mat &input_frame, glm::mat4 &mvp);
@@ -36,9 +36,8 @@ private:
 
     int ref_width, ref_height, frame_width, frame_height;
     cv::Mat cam_matrix;
-    cv::_InputOutputArray dist_coeffs;
-    glm::mat4 opengl_projection, model;
-    double physical_width, physical_height;
+    cv::_InputOutputArray dist_coefficients;
+    glm::mat4 opengl_projection;
 
     cv::Ptr<cv::SIFT> sift;
     cv::Ptr<cv::DescriptorMatcher> matcher;

@@ -19,17 +19,18 @@ class Model {
 public:
     explicit Model(std::string const &file_path);
 
-    void draw(const ShaderProgram &shader) const;
+    void draw(const glm::mat4 &mvp) const;
 
 private:
     void process_node(const aiNode *node, const aiScene *scene);
 
     Mesh process_mesh(const aiMesh *mesh, const aiScene *scene);
 
-    std::vector<Texture> load_material_textures(const aiMaterial *material, aiTextureType type, const std::string& type_name);
+    std::vector<Texture> load_material_textures(const aiMaterial *material, aiTextureType type, const std::string& type_name) const;
 
     std::vector<Mesh> meshes;
     std::string directory;
+    ShaderProgram shaders;
 };
 
 

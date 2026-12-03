@@ -77,7 +77,10 @@ int main() {
 
         // todo: adjust implementation to this specific file structure and file format
         // todo: outsource pose estimation into own source file to share it between ModelPrinter and PoseEstimatedGeometryPrinter
-        ModelPrinter model_printer{"models"};
+        ModelPrinter model_printer{
+            "models/3d/3DS - Pokemon X _ Y - Pokemon (1st Generation) - #0004 Charmander/Pokemon XY/Charmander/Charmander_ColladaMax.DAE",
+            frame_width, frame_height, "images/targets/default.png", camera_matrix, cv::noArray()
+        };
         //GeometryPrinter cube_printer{frame_width, frame_height};
         float theta = 0.0;
         cv::Mat frame;
@@ -101,12 +104,7 @@ int main() {
             // status == 1 currently just means it didn't find a pose, so no error that requires handling
             //const int cube_status = cube_printer.draw(theta, frame);
 
-            model_printer.draw();
-
-            // draw cube
-            // detect features, needs: frame
-            // match features, needs: features
-            // project and draw cube points, needs: K, R, t
+            model_printer.draw(frame);
 
             // general OpenGL stuff
             glfwSwapBuffers(window);

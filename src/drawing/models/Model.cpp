@@ -6,16 +6,20 @@
 #include "Model.h"
 #include <iostream>
 #include <assimp/postprocess.h>
+#include <glm/gtc/matrix_transform.hpp>
 
 // for some reason this must only be defined and included in a single file
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
 
+#include "../../constants.h"
+
 // from https://learnopengl.com/code_viewer_gh.php?code=includes/learnopengl/model.h, accessed on 02.12.2026
-// do stuff so this is not plagiarism
+// minor aspects were changed, e.g. changing error output
+// todo do stuff so this is not plagiarism
 static unsigned int TextureFromFile(const char *path, const std::string &directory) {
     std::string filename = std::string(path);
-    filename = directory + '/' + filename;
+    filename = directory + "/" + filename;
 
     unsigned int textureID;
     glGenTextures(1, &textureID);
@@ -42,17 +46,18 @@ static unsigned int TextureFromFile(const char *path, const std::string &directo
 
         stbi_image_free(data);
     } else {
-        std::cerr << "Texture failed to load at path: " << path << std::endl;
+        std::cerr << "Texture failed to load at path: " << filename << std::endl;
         stbi_image_free(data);
     }
 
     return textureID;
 }
 
-Model::Model(std::string const &file_path) {
+Model::Model(std::string const &file_path) : shaders("shaders/model.vert",
+                                                     "shaders/model.frag") {
     Assimp::Importer importer;
 
-    // todo: maybe needs | aiProcess_GenSmoothNormals | aiProcess_CalcTangentSpace
+    // todo: maybe needs | aiProcess_GenSmoothNormals
     const aiScene *scene = importer.ReadFile(file_path, aiProcess_Triangulate | aiProcess_FlipUVs);
 
     if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode) {
@@ -60,7 +65,6 @@ Model::Model(std::string const &file_path) {
     }
 
     directory = file_path.substr(0, file_path.find_last_of('/'));
-
     process_node(scene->mRootNode, scene);
 }
 
@@ -104,8 +108,6 @@ Mesh Model::process_mesh(const aiMesh *mesh, const aiScene *scene) {
             temp_vec.x = mesh->mTextureCoords[0][i].x;
             temp_vec.y = mesh->mTextureCoords[0][i].y;
             vertex.TexCoords = temp_vec;
-
-            // todo: learnopengl.com defines tangents and bitagents here, what do they do?
         } else {
             vertex.TexCoords = glm::vec2(0.0f, 0.0f);
         }
@@ -135,14 +137,13 @@ Mesh Model::process_mesh(const aiMesh *mesh, const aiScene *scene) {
 }
 
 std::vector<Texture> Model::load_material_textures(const aiMaterial *material, const aiTextureType type,
-                                                   const std::string &type_name) {
+                                                   const std::string &type_name) const {
     std::vector<Texture> textures;
     for (int i = 0; i < material->GetTextureCount(type); i++) {
         aiString str;
         material->GetTexture(type, i, &str);
         Texture texture;
 
-        // todo include stb_image.h
         texture.id = TextureFromFile(str.C_Str(), directory);
         texture.type = type_name;
 
@@ -153,7 +154,22 @@ std::vector<Texture> Model::load_material_textures(const aiMaterial *material, c
 }
 
 
-void Model::draw(const ShaderProgram &shaders) const {
+void Model::draw(const glm::mat4 &mvp) const {
+    glm::mat4 model(1.0f);
+
+    model = glm::translate(model, glm::vec3(physical_width / 2.0f, physical_height / 2.0f, 0.0f));
+
+    model = glm::rotate(model, glm::radians(90.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+
+    constexpr float factor = 0.003;
+    model = glm::scale(model, glm::vec3(
+                           factor, factor, factor
+                       ));
+
+    shaders.use();
+    shaders.setMat4("MVP", mvp * model);
+
+
     for (const auto &mesh: meshes) {
         mesh.draw(shaders);
     }

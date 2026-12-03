@@ -6,7 +6,6 @@
 #define VCPROJECT_POSEESTIMATEDGEOMETRYPRINTER_H
 #include "GeometryPrinter.h"
 #include <opencv2/opencv.hpp>
-#include <opencv2/features2d.hpp>
 
 #include "FeaturePrinter.h"
 #include "FeatureMatcher.h"
@@ -25,6 +24,7 @@ protected:
 private:
     FeatureMatcher matcher;
     FeaturePrinter printer;
+    glm::mat4 model;
 };
 
 

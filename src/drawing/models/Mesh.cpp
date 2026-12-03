@@ -7,9 +7,9 @@
 
 #include <utility>
 
-Mesh::Mesh(std::vector<Vertex> vertices, std::vector<GLuint> indices,
-           std::vector<Texture> textures) : vertices(std::move(vertices)), indices(std::move(indices)),
-                                            textures(std::move(textures)) {
+Mesh::Mesh(std::vector<Vertex> verts, std::vector<GLuint> inds,
+           std::vector<Texture> texts) : vertices(std::move(verts)), indices(std::move(inds)),
+                                            textures(std::move(texts)) {
     glGenVertexArrays(1, &VAO);
     glGenBuffers(1, &VBO);
     glGenBuffers(1, &EBO);
@@ -21,7 +21,6 @@ Mesh::Mesh(std::vector<Vertex> vertices, std::vector<GLuint> indices,
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(GLuint), indices.data(), GL_STATIC_DRAW);
-
 
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void *) offsetof(Vertex, Position));

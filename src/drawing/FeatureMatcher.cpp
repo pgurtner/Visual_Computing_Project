@@ -8,12 +8,11 @@
 #include "../constants.h"
 
 FeatureMatcher::FeatureMatcher(const int frame_width, const int frame_height,
-                               const std::string &ref_img_path, const cv::Mat &cam_matrix,
+                               const std::string &ref_img_path, const cv::Mat &camera_matrix,
                                const cv::_InputOutputArray &
                                dist_coeffs) : frame_width(frame_width), frame_height(frame_height),
-                                              physical_width(0.065), physical_height(0.065),
-                                              cam_matrix(cam_matrix),
-                                              dist_coeffs(dist_coeffs) {
+                                              cam_matrix(camera_matrix),
+                                              dist_coefficients(dist_coeffs) {
     const cv::Mat ref = cv::imread(ref_img_path, cv::IMREAD_GRAYSCALE);
     if (ref.empty()) {
         throw std::runtime_error("Could not load reference image.");
@@ -28,22 +27,6 @@ FeatureMatcher::FeatureMatcher(const int frame_width, const int frame_height,
     matcher = cv::BFMatcher::create(cv::NORM_L2);
 
     opengl_projection = compute_opengl_projection();
-
-    // todo: understand model matrix
-    // the problem is that the cube coordinate system differs from the object point system
-    // todo what does this constructor do?
-    model = glm::mat4(1.0f);
-    model = glm::translate(model, glm::vec3(
-                               physical_width / 2.0f,
-                               physical_height / 2.0f,
-                               -physical_width / 2.0f
-                           ));
-
-    model = glm::scale(model, glm::vec3(
-                           physical_width / 2.0f,
-                           physical_height / 2.0f,
-                           physical_width / 2.0f
-                       ));
 }
 
 
@@ -68,11 +51,8 @@ int FeatureMatcher::compute_mvp(const float theta, const cv::Mat &input_frame, g
     }
 
     // find homography ===============================================
-    // TODO: use actual scaling factors
     const float scaleX_ = physical_width / static_cast<float>(ref_width);
-    //0.21/640; //physicalWidth / imageWidth (e.g. 0.21m / 640px)
     const float scaleY_ = physical_height / static_cast<float>(ref_height);
-    //0.15/480; //physicalHeight / imageHeight (e.g. 0.15m / 480px)
 
     for (const auto &p: pts1)
         objPts.push_back({
@@ -85,7 +65,7 @@ int FeatureMatcher::compute_mvp(const float theta, const cv::Mat &input_frame, g
     // todo: claude said ippe is better for coplanar points, understand this and make own decision
     const bool ok = cv::solvePnPRansac(
         objPts, pts2,
-        cam_matrix, dist_coeffs,
+        cam_matrix, dist_coefficients,
         rvec, tvec,
         /*useExtrinsicGuess=*/false,
         /*iterationsCount=*/200,
@@ -107,7 +87,7 @@ int FeatureMatcher::compute_mvp(const float theta, const cv::Mat &input_frame, g
     }
 
     // todo: claude said ippe is better for coplanar points, understand this and make own decision
-    cv::solvePnP(inlierObj, inlierImg, cam_matrix, dist_coeffs,
+    cv::solvePnP(inlierObj, inlierImg, cam_matrix, dist_coefficients,
                  rvec, tvec, /*useExtrinsicGuess=*/true,
                  cv::SOLVEPNP_IPPE);
 
@@ -122,7 +102,7 @@ int FeatureMatcher::compute_mvp(const float theta, const cv::Mat &input_frame, g
         R.at<double>(0, 2), -R.at<double>(1, 2), -R.at<double>(2, 2), 0.0,
         tvec.at<double>(0), -tvec.at<double>(1), -tvec.at<double>(2), 1.0);
 
-    mvp = opengl_projection * view * model;
+    mvp = opengl_projection * view;
 
     return 0;
 }

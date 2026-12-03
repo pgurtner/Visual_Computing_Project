@@ -7,15 +7,22 @@
 
 #include <string>
 
+#include "../FeatureMatcher.h"
+#include "../FeaturePrinter.h"
 #include "Model.h"
 
 class ModelPrinter {
 public:
-    explicit ModelPrinter(const std::string& model_path);
-    void draw() const;
+    explicit ModelPrinter(const std::string &model_path, int frame_width, int frame_height,
+                          const std::string &ref_img_path, const cv::Mat &cam_matrix,
+                          const cv::_InputOutputArray &dist_coeffs);
+
+    int draw(const cv::Mat &input_frame);
 
 private:
-    Model model;
+    Model model_path;
+    FeatureMatcher feature_matcher;
+    FeaturePrinter feature_printer;
 };
 
 

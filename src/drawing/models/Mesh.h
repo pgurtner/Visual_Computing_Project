@@ -26,7 +26,7 @@ struct Texture {
 
 class Mesh {
 public:
-    Mesh(std::vector<Vertex> vertices, std::vector<GLuint> indices, std::vector<Texture> textures);
+    Mesh(std::vector<Vertex> verts, std::vector<GLuint> inds, std::vector<Texture> texts);
 
     void draw(const ShaderProgram &shader) const;
 
