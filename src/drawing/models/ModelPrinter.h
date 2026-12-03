@@ -20,7 +20,7 @@ public:
     int draw(const cv::Mat &input_frame);
 
 private:
-    Model model_path;
+    Model model;
     FeatureMatcher feature_matcher;
     FeaturePrinter feature_printer;
 };

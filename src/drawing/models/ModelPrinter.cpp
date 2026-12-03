@@ -6,7 +6,7 @@
 
 ModelPrinter::ModelPrinter(const std::string &model_path, const int frame_width, const int frame_height,
                            const std::string &ref_img_path, const cv::Mat &cam_matrix,
-                           const cv::_InputOutputArray &dist_coeffs) : model_path(model_path),
+                           const cv::_InputOutputArray &dist_coeffs) : model(model_path),
                                                                        feature_matcher(
                                                                            frame_width, frame_height, ref_img_path,
                                                                            cam_matrix, dist_coeffs),
@@ -18,14 +18,15 @@ int ModelPrinter::draw(const cv::Mat &input_frame) {
     const int status = feature_matcher.compute_mvp(0.0, input_frame, mvp);
 
     // feature_printer.draw(feature_matcher.kps2, glm::vec4(0.0, 0.0, 0.0, 1.0));
-    // feature_printer.draw(feature_matcher.pts2, glm::vec4(1.0, 0.0, 0.0, 1.0));
+    feature_printer.draw(feature_matcher.pts2, glm::vec4(1.0, 0.0, 0.0, 1.0));
 
     if (status != 0) {
         return status;
     }
 
+    glEnable(GL_DEPTH_TEST);
 
-    model_path.draw(mvp);
+    model.draw(mvp);
 
     return 0;
 }
