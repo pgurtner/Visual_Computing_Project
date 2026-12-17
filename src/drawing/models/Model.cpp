@@ -57,7 +57,6 @@ Model::Model(std::string const &file_path) : shaders("shaders/model.vert",
                                                      "shaders/model.frag") {
     Assimp::Importer importer;
 
-    // todo: maybe needs | aiProcess_GenSmoothNormals
     const aiScene *scene = importer.ReadFile(file_path, aiProcess_Triangulate | aiProcess_FlipUVs);
 
     if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode) {
@@ -93,14 +92,6 @@ Mesh Model::process_mesh(const aiMesh *mesh, const aiScene *scene) {
         temp_vector.y = mesh->mVertices[i].y;
         temp_vector.z = mesh->mVertices[i].z;
         vertex.Position = temp_vector;
-
-        // todo: this should be unused in this project, check and then remove
-        if (mesh->HasNormals()) {
-            temp_vector.x = mesh->mNormals[i].x;
-            temp_vector.y = mesh->mNormals[i].y;
-            temp_vector.z = mesh->mNormals[i].z;
-            vertex.Normal = temp_vector;
-        }
 
         // todo what if we need the other texture coordinates of a vertex? what are these even for?
         if (mesh->mTextureCoords[0]) {

@@ -111,7 +111,6 @@ int FeatureMatcher::compute_mvp(const float theta, const cv::Mat &input_frame, g
 #endif
 
     // set MVP matrix
-    // todo handle distortion
     cv::Rodrigues(mctx.rvec, mctx.R);
 
     const glm::mat4 view(

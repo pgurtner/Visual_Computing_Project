@@ -41,10 +41,7 @@ inline void MatchingContext::clean_up_draw_call() {
     inlierImg.clear();
     inlierObj.clear();
     inliers.clear();
-
-    // todo: are these necessary or are they overwritten either way by the respective methods?
     matches.clear();
-    kps2.clear();
 }
 
 class FeatureMatcher {

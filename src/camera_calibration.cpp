@@ -14,7 +14,7 @@ int main() {
     for (int row = 0; row < boardSize.height; row++) {
         for (int col = 0; col < boardSize.width; col++) {
             objectPattern.emplace_back(
-                col * 0.035, // Todo: do the real world scales belong here?
+                col * 0.035,
                 row * 0.035,
                 0.0f
             );
@@ -30,7 +30,7 @@ int main() {
 
     cv::Size imageSize;
 
-    std::cout << "#imageFiles = " << imageFiles.size() << '\n';
+    std::cout << "#imageFiles  = " << imageFiles.size() << '\n';
     int debugging_counter = 0;
     for (const auto &filename: imageFiles) {
         cv::Mat image = cv::imread(filename);
@@ -45,7 +45,6 @@ int main() {
             std::cout << "Could not find chessboard corners in image #" << debugging_counter << " " << filename << '\n';
         }
 
-        // todo how to use this
         cv::cornerSubPix(
             gray,
             corners,
@@ -84,6 +83,7 @@ int main() {
     std::cout << "camera " << cameraMatrix << std::endl;
     std::cout << "distortion " << distortionCoefficients << std::endl;
 
+    // // display pose-estimated geometry on top of checkerboard for testing
     // cv::Mat image = cv::imread(imageFiles[displayIndex]);
     // const int frame_width = image.cols;
     // const int frame_height = image.rows;
