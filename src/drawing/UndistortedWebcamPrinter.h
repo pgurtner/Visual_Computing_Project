@@ -11,6 +11,14 @@ class UndistortedWebcamPrinter : public WebcamPrinter {
 public:
     explicit UndistortedWebcamPrinter(const cv::VideoCapture &webcam);
 
+    UndistortedWebcamPrinter(const UndistortedWebcamPrinter &) = delete;
+
+    UndistortedWebcamPrinter &operator=(const UndistortedWebcamPrinter &) = delete;
+
+    UndistortedWebcamPrinter(UndistortedWebcamPrinter &&) noexcept = default;
+
+    UndistortedWebcamPrinter &operator=(UndistortedWebcamPrinter &&) noexcept = default;
+
 protected:
     void frame_post_processing(cv::Mat &frame) override;
 

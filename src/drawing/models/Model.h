@@ -21,6 +21,14 @@ public:
 
     void draw(const glm::mat4 &mvp) const;
 
+    Model(const Model &) = delete;
+
+    Model &operator=(const Model &) = delete;
+
+    Model(Model &&) noexcept = default;
+
+    Model &operator=(Model &&) noexcept = default;
+
 private:
     void process_node(const aiNode *node, const aiScene *scene);
 

@@ -21,6 +21,14 @@ public:
 
     virtual int draw(cv::Mat &frame_output);
 
+    WebcamPrinter(const WebcamPrinter &) = delete;
+
+    WebcamPrinter &operator=(const WebcamPrinter &) = delete;
+
+    WebcamPrinter(WebcamPrinter &&) noexcept = default;
+
+    WebcamPrinter &operator=(WebcamPrinter &&) noexcept = default;
+
 protected:
     virtual void frame_post_processing(cv::Mat &distorted_frame);
 

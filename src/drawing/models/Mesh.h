@@ -28,6 +28,14 @@ class Mesh {
 public:
     Mesh(std::vector<Vertex> verts, std::vector<GLuint> inds, std::vector<Texture> texts);
 
+    Mesh(const Mesh &) = delete;
+
+    Mesh &operator=(const Mesh &) = delete;
+
+    Mesh(Mesh &&) noexcept = default;
+
+    Mesh &operator=(Mesh &&) noexcept = default;
+
     void draw(const ShaderProgram &shader) const;
 
 private:

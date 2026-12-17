@@ -18,6 +18,14 @@ public:
 
     int draw(float theta, const cv::Mat &input_frame) override;
 
+    PoseEstimatedGeometryPrinter(const PoseEstimatedGeometryPrinter &) = delete;
+
+    PoseEstimatedGeometryPrinter &operator=(const PoseEstimatedGeometryPrinter &) = delete;
+
+    PoseEstimatedGeometryPrinter(PoseEstimatedGeometryPrinter &&) noexcept = default;
+
+    PoseEstimatedGeometryPrinter &operator=(PoseEstimatedGeometryPrinter &&) noexcept = default;
+
 protected:
     int compute_mvp(float theta, const cv::Mat &input_frame, glm::mat4 &mvp) override;
 

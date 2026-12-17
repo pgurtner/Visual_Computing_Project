@@ -15,11 +15,19 @@ public:
 
     ~FeaturePrinter();
 
-    int draw(const std::vector<cv::KeyPoint> &keypoints, const glm::vec4& color) const;
+    FeaturePrinter(const FeaturePrinter &) = delete;
 
-    int draw(const std::vector<cv::Point2f> &points, const glm::vec4& color) const;
+    FeaturePrinter &operator=(const FeaturePrinter &) = delete;
 
-    int draw(const std::vector<glm::vec2> &points, const glm::vec4& color) const;
+    FeaturePrinter(FeaturePrinter &&) noexcept = default;
+
+    FeaturePrinter &operator=(FeaturePrinter &&) noexcept = default;
+
+    int draw(const std::vector<cv::KeyPoint> &keypoints, const glm::vec4 &color) const;
+
+    int draw(const std::vector<cv::Point2f> &points, const glm::vec4 &color) const;
+
+    int draw(const std::vector<glm::vec2> &points, const glm::vec4 &color) const;
 
 private:
     int frame_width, frame_height;

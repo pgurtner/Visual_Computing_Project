@@ -31,6 +31,14 @@ public:
 
     void setInt1(const std::string &varName, int value) const;
 
+    ShaderProgram(const ShaderProgram &) = delete;
+
+    ShaderProgram &operator=(const ShaderProgram &) = delete;
+
+    ShaderProgram(ShaderProgram &&) noexcept = default;
+
+    ShaderProgram &operator=(ShaderProgram &&) noexcept = default;
+
 private:
     GLuint _id;
 

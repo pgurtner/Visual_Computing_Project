@@ -19,8 +19,17 @@ public:
 
     int draw(const cv::Mat &input_frame, int periodic_counter);
 
+    ModelPrinter(const ModelPrinter &) = delete;
+
+    ModelPrinter &operator=(const ModelPrinter &) = delete;
+
+    ModelPrinter(ModelPrinter &&) noexcept = default;
+
+    ModelPrinter &operator=(ModelPrinter &&) noexcept = default;
+
 private:
     void init_pkmn(const std::string &target_path, const std::string &model_path);
+
     int select_pkmn(const cv::Mat &input_frame) const;
 
     cv::Mat camera_matrix;
@@ -34,7 +43,7 @@ private:
     // don't want to handle move semantics, so separate vectors it is
     std::vector<Model> models;
     std::vector<FeatureMatcher> feature_matchers;
-    std::vector<std::vector<cv::KeyPoint>> keypoints;
+    std::vector<std::vector<cv::KeyPoint> > keypoints;
     std::vector<cv::Mat> descriptors;
     std::vector<float> target_widths;
     std::vector<float> target_heights;

@@ -17,6 +17,14 @@ public:
 
     int compute_mvp(float theta, const cv::Mat &input_frame, glm::mat4 &mvp);
 
+    FeatureMatcher(const FeatureMatcher &) = delete;
+
+    FeatureMatcher &operator=(const FeatureMatcher &) = delete;
+
+    FeatureMatcher(FeatureMatcher &&) noexcept = default;
+
+    FeatureMatcher &operator=(FeatureMatcher &&) noexcept = default;
+
     // todo this is extremely unclean, currently just for debugging, but implement properly if this becomes a part of the project
     std::vector<cv::KeyPoint> kps2;
     std::vector<cv::Point2f> pts2;

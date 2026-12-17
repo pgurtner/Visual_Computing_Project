@@ -17,6 +17,14 @@ public:
 
     virtual ~GeometryPrinter();
 
+    GeometryPrinter(const GeometryPrinter &) = delete;
+
+    GeometryPrinter &operator=(const GeometryPrinter &) = delete;
+
+    GeometryPrinter(GeometryPrinter &&) noexcept = default;
+
+    GeometryPrinter &operator=(GeometryPrinter &&) noexcept = default;
+
     virtual int draw(float theta, const cv::Mat &input_frame);
 
 protected:
