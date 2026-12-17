@@ -19,9 +19,9 @@ void benchmark(const std::string &title, const std::function<void()> &f) {
             std::chrono::duration_cast<std::chrono::microseconds>(
                 stop - start);
 
-    std::cout << title << " "
-            << duration.count()
-            << " microseconds" << std::endl;
+    // std::cout << title << " "
+    //         << duration.count()
+    //         << " microseconds" << std::endl;
 }
 
 ModelPrinter::ModelPrinter(const int frame_width, const int frame_height) : current_pkmn(0) {
@@ -71,7 +71,7 @@ ModelPrinter::ModelPrinter(const int frame_width, const int frame_height) : curr
     init_pkmn(
         "images/targets/default.png",
         "models/3d/3DS - Pokemon X _ Y - Pokemon (2nd Generation) - #0248 Tyranitar/Pokemon XY/Tyranitar/Tyranitar_ColladaMax.DAE");
-}
+    }
 
 void ModelPrinter::init_pkmn(const std::string &target_path, const std::string &model_path) {
     FeatureMatching::FeatureRepresentation rep;
@@ -112,14 +112,14 @@ int ModelPrinter::select_pkmn(FeatureMatching::FeatureRepresentation &input_feat
 
 
 int ModelPrinter::draw(const cv::Mat &input_frame, const int periodic_counter) {
-    std::cout << "===============================================================" << std::endl;
+    //std::cout << "===============================================================" << std::endl;
     FeatureMatching::FeatureRepresentation input_features;
 
     FeatureMatching::compute_features(
         features_config, input_frame, input_features);
 
 
-    if (periodic_counter % 5 == 0) {
+    if (periodic_counter % 1 == 0) {
         benchmark("total", [&]() {
             current_pkmn = select_pkmn(input_features);
         });
@@ -149,7 +149,7 @@ int ModelPrinter::draw(const cv::Mat &input_frame, const int periodic_counter) {
     // todo creating this once as an attribute should be more efficient, but no idea how to do this with deleted constructors
     // but maybe you just have to write your own constructors?
     FeatureMatching::PoseEstimationContext pose_ctx{
-        R, rvec, tvec, inlier_target_obj_pts, inlier_input_pts,
+        R, matching_ctx.rvec, matching_ctx.tvec, inlier_target_obj_pts, inlier_input_pts,
     };
 
     glm::mat4 pose;

@@ -42,7 +42,7 @@
 
 namespace FeatureMatching {
     struct FeatureConfig {
-        cv::Ptr<cv::ORB> feature_alg;
+        cv::Ptr<cv::SIFT> feature_alg;
         cv::Ptr<cv::BFMatcher> matcher;
 
         FeatureConfig();

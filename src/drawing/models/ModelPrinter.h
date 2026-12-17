@@ -44,7 +44,7 @@ private:
     int current_pkmn;
 
     // vectors etc. for the last pose estimation call to minimize memory allocations
-    cv::Mat R, rvec, tvec;
+    cv::Mat R;
     std::vector<cv::Point3f> inlier_target_obj_pts;
     std::vector<cv::Point2f> inlier_input_pts;
 };

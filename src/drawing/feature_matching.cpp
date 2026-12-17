@@ -23,14 +23,14 @@ namespace FeatureMatching {
                 std::chrono::duration_cast<std::chrono::microseconds>(
                     stop - start);
 
-        std::cout << title << " "
-                << duration.count()
-                << " microseconds" << std::endl;
+        // std::cout << title << " "
+        //         << duration.count()
+        //         << " microseconds" << std::endl;
     }
 
     FeatureConfig::FeatureConfig()
-        : feature_alg(cv::ORB::create(2000)),
-          matcher(cv::BFMatcher::create(cv::NORM_HAMMING)) {
+        : feature_alg(cv::SIFT::create(2000)),
+          matcher(cv::BFMatcher::create(cv::NORM_L2)) {
     }
 
     void RobustMatchingContext::clean_up() {
@@ -39,6 +39,9 @@ namespace FeatureMatching {
         target_obj_pts.clear();
         matches.clear();
         inliers.clear();
+
+        rvec = cv::Scalar(0, 0, 0);
+        tvec = cv::Scalar(0, 0, 0);
     }
 
     int RobustMatchingContext::get_inlier_count() const {
@@ -67,7 +70,7 @@ namespace FeatureMatching {
                                                      const FeatureRepresentation &right) {
         // the found matches depend on the iteration order
         // enforce one-sided 1:1 mapping
-        ctx.used_webcam_features.assign(left.descriptor.rows, false);
+        ctx.used_webcam_features.assign(right.descriptor.rows, false);
         for (const auto &match: ctx.matches) {
             if (match.size() < 2) continue;
 
@@ -135,7 +138,7 @@ namespace FeatureMatching {
                 /*reprojectionError=*/4.0f,
                 /*confidence=*/0.99,
                 ctx.inliers,
-                cv::SOLVEPNP_IPPE
+                cv::SOLVEPNP_ITERATIVE //cv::SOLVEPNP_IPPE
             );
         });
 
@@ -156,12 +159,19 @@ namespace FeatureMatching {
         // todo: claude said ippe is better for coplanar points, understand this and make own decision
         const bool ok = cv::solvePnP(ctx.inlier_target_obj_pts, ctx.inlier_input_pts, camera_matrix, cv::noArray(),
                                      ctx.rvec, ctx.tvec, /*useExtrinsicGuess=*/true,
-                                     cv::SOLVEPNP_IPPE);
+                                     cv::SOLVEPNP_ITERATIVE //cv::SOLVEPNP_IPPE
+        );
 
         if (!ok) {
             // something failed in PnP
             return 2;
         }
+
+        // // todo refine this empirical value
+        // if (ctx.rvec.at<double>(1) < 0.0) {
+        //     // probably a wrongly rotated pose due to PnP instability
+        //     return 4;
+        // }
 
         // set MVP matrix
         cv::Rodrigues(ctx.rvec, ctx.R);
