@@ -2,18 +2,30 @@
 // Created by uni on 11/29/26.
 //
 
-#include "../../constants.h"
 #include "ModelPrinter.h"
+#include <chrono>
 #include <glm/gtx/string_cast.hpp>
 
-ModelPrinter::ModelPrinter(const int frame_width, const int frame_height,
-                           const cv::Mat &cam_matrix,
-                           const cv::_InputOutputArray &dist_coeffs) : frame_width(frame_width),
-                                                                       frame_height(frame_height),
-                                                                       camera_matrix(cam_matrix),
-                                                                       dist_coefficients(dist_coeffs), current_pkmn(0) {
-    sift = cv::SIFT::create(2000);
-    matcher = cv::BFMatcher::create(cv::NORM_L2);
+void benchmark(const std::string &title, const std::function<void()> &f) {
+    const auto start =
+            std::chrono::high_resolution_clock::now();
+
+    f();
+
+    const auto stop =
+            std::chrono::high_resolution_clock::now();
+
+    const auto duration =
+            std::chrono::duration_cast<std::chrono::microseconds>(
+                stop - start);
+
+    std::cout << title << " "
+            << duration.count()
+            << " microseconds" << std::endl;
+}
+
+ModelPrinter::ModelPrinter(const int frame_width, const int frame_height) : current_pkmn(0) {
+    opengl_conversion = FeatureMatching::compute_opengl_projection(frame_width, frame_height);
 
     pkmns.reserve(11);
 
@@ -62,131 +74,90 @@ ModelPrinter::ModelPrinter(const int frame_width, const int frame_height,
 }
 
 void ModelPrinter::init_pkmn(const std::string &target_path, const std::string &model_path) {
-    const cv::Mat ref = cv::imread(target_path, cv::IMREAD_GRAYSCALE);
-    if (ref.empty()) {
-        throw std::runtime_error("Could not load reference image.");
-    }
-
-    std::vector<cv::KeyPoint> kps;
-    cv::Mat desc;
-    sift->detectAndCompute(ref, cv::noArray(), kps, desc);
+    FeatureMatching::FeatureRepresentation rep;
+    FeatureMatching::compute_features(features_config, target_path, rep);
 
     Pkmn p{
         Model(model_path),
-        FeatureMatcher(frame_width, frame_height, target_path, camera_matrix, dist_coefficients),
-        kps, desc, static_cast<float>(ref.cols), static_cast<float>(ref.rows)
+        rep,
     };
 
     pkmns.push_back(std::move(p));
 }
 
-int ModelPrinter::select_pkmn(const cv::Mat &input_frame) const {
-    std::vector<cv::KeyPoint> input_kps;
-    cv::Mat input_desc;
-    sift->detectAndCompute(input_frame, cv::noArray(), input_kps, input_desc);
+int ModelPrinter::select_pkmn(const cv::Mat &input_frame) {
+    FeatureMatching::FeatureRepresentation input_features;
 
-    if (input_desc.empty()) {
-        // no features in input
-        return -2;
-    }
+    FeatureMatching::compute_features(
+        features_config, input_frame, input_features);
 
     int best_so_far_index = -1;
 
-    // todo find some better metric
-    int best_so_far_inlier_count = 0;
-    std::vector<std::vector<cv::DMatch> > matches;
-    std::vector<cv::Point2f> pts1;
-    std::vector<cv::Point2f> pts2;
-    std::vector<cv::Point3f> objPts;
-    cv::Mat trash1;
-    cv::Mat trash2;
-    std::vector<int> inliers;
+    // at least four inliers are needed for pose estimation
+    int best_so_far_inlier_count = 4;
+
+    FeatureMatching::RobustMatchingContext matching_ctx;
+
     for (int i = 0; i < pkmns.size(); i++) {
-        matches.clear();
-        pts1.clear();
-        pts2.clear();
-        objPts.clear();
-        inliers.clear();
+        int status;
+        //benchmark("ransac", [&]() {
+            status = FeatureMatching::compute_robust_matches(features_config, pkmns[i].features, input_features,
+                                                             matching_ctx);
+        //});
 
-        matcher->knnMatch(pkmns[i].descriptor, input_desc, matches, 2);
+        if (status != 0) {
+            continue;
+        }
 
-        // simple ratio picking
-        // todo copied from FeatureMatcher.cpp, somehow reuse this code
-        for (const auto &match: matches) {
-            if (match.size() < 2) continue;
+        std::cout << matching_ctx.get_inlier_count() << std::endl;
 
-            if (match[0].distance < 0.8 * match[1].distance) {
-                pts1.push_back(pkmns[i].keypoints[match[0].queryIdx].pt);
-                pts2.push_back(input_kps[match[0].trainIdx].pt);
+        if (matching_ctx.get_inlier_count() > best_so_far_inlier_count) {
+            best_so_far_index = i;
+            best_so_far_inlier_count = matching_ctx.get_inlier_count();
+
+            // filter points to absolutely minimize memory access
+            // todo there's probably some more efficient way than to add element after element
+            inlier_target_obj_pts.clear();
+            inlier_input_pts.clear();
+            for (const int idx: matching_ctx.inliers) {
+                inlier_target_obj_pts.push_back(matching_ctx.target_obj_pts[idx]);
+                inlier_input_pts.push_back(matching_ctx.input_pts[idx]);
             }
         }
-
-        if (pts1.size() < 4) {
-            // too few matches
-            continue;
-        }
-
-        // todo determine actual physical_width
-        const float scale_x = physical_width / pkmns[i].target_width;
-        const float scale_y = physical_height / pkmns[i].target_height;
-
-        for (const auto &p: pts1)
-            objPts.push_back({
-                p.x * scale_x, // pixel col → metric X
-                p.y * scale_y, // pixel row → metric Y
-                0.0f // Z = 0 by assumption
-            });
-
-        const bool ok = cv::solvePnPRansac(
-            objPts, pts2,
-            camera_matrix, dist_coefficients,
-            trash1, trash2,
-            /*useExtrinsicGuess=*/false,
-            /*iterationsCount=*/200,
-            /*reprojectionError=*/4.0f,
-            /*confidence=*/0.99,
-            inliers,
-            cv::SOLVEPNP_IPPE
-        );
-
-        if (!ok) {
-            continue;
-        }
-
-        if (inliers.size() > best_so_far_inlier_count) {
-            best_so_far_inlier_count = inliers.size();
-            best_so_far_index = i;
-        }
     }
+
     return best_so_far_index;
 }
 
 
 int ModelPrinter::draw(const cv::Mat &input_frame, const int periodic_counter) {
+    std::cout << "===============================================================" << std::endl;
     if (periodic_counter % 5 == 0) {
-        int pkmn_index = select_pkmn(input_frame);
-        //std::cout << pkmn_index << std::endl;
-        if (pkmn_index < 0) {
-            return 1;
-        }
-        current_pkmn = pkmn_index;
+        benchmark("total", [&]() {
+            current_pkmn = select_pkmn(input_frame);
+        });
     }
 
-    glm::mat4 mvp;
-    // todo this could reuse the RANSAC results from pkmn detection
-    const int status = pkmns[current_pkmn].feature_matcher.compute_mvp(0.0, input_frame, mvp);
+    if (current_pkmn < 0) {
+        return -1;
+    }
 
-    // feature_printer.draw(feature_matcher.kps2, glm::vec4(0.0, 0.0, 0.0, 1.0));
-    //feature_printer.draw(feature_matcher.pts2, glm::vec4(1.0, 0.0, 0.0, 1.0));
+    // todo creating this once as an attribute should be more efficient, but no idea how to do this with deleted constructors
+    // but maybe you just have to write your own constructors?
+    FeatureMatching::PoseEstimationContext pose_ctx{
+        R, rvec, tvec, inlier_target_obj_pts, inlier_input_pts,
+    };
+
+    glm::mat4 pose;
+    const int status = FeatureMatching::compute_pose(pose_ctx, pose);
 
     if (status != 0) {
         return status;
     }
 
+    glm::mat4 mvp = opengl_conversion * pose;
+
     glEnable(GL_DEPTH_TEST);
-
-    //std::cout << glm::to_string(mvp) << std::endl;
-
     pkmns[current_pkmn].model.draw(mvp);
 
     return 0;

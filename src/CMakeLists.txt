@@ -24,14 +24,12 @@ add_executable(Main
         drawing/models/ModelPrinter.h
         drawing/FeatureMatcher.cpp
         drawing/FeatureMatcher.h
+        drawing/feature_matching.cpp
+        drawing/feature_matching.h
 )
 
 add_executable(CameraCalibration
         camera_calibration.cpp
-)
-
-add_executable(PhoneTest
-        phone_camera_test.cpp
 )
 
 add_custom_command(TARGET Main POST_BUILD # workaround for clion
@@ -57,10 +55,4 @@ add_custom_command(TARGET CameraCalibration POST_BUILD # workaround for clion
         COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${CMAKE_SOURCE_DIR}/images"
         "$<TARGET_FILE_DIR:CameraCalibration>/images"
-)
-
-add_custom_command(TARGET PhoneTest POST_BUILD # workaround for clion
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
-        "${CMAKE_SOURCE_DIR}/images"
-        "$<TARGET_FILE_DIR:PhoneTest>/images"
 )

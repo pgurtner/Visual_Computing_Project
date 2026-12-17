@@ -31,8 +31,3 @@ target_link_libraries(CameraCalibration
         PRIVATE
         ${OpenCV_LIBS}
 )
-
-target_link_libraries(PhoneTest
-        PRIVATE
-        ${OpenCV_LIBS}
-)

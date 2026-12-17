@@ -4,6 +4,7 @@
 
 #include "WebcamPrinter.h"
 #include "../constants.h"
+//#include <opencv2/imgproc/imgproc.hpp>
 
 WebcamPrinter::WebcamPrinter(const cv::VideoCapture &cam) : cam(cam),
                                                             shaders("shaders/frame.vert", "shaders/frame.frag") {
@@ -120,6 +121,10 @@ int WebcamPrinter::draw(cv::Mat &frame_output) {
     );
 
     glClear(GL_DEPTH_BUFFER_BIT);
+
+    // cv::Mat greyMat;
+    // cv::cvtColor(frame, greyMat, cv::COLOR_BGR2GRAY);
+    // frame_output = greyMat;
 
     frame_output = frame;
 

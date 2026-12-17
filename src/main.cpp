@@ -14,7 +14,6 @@
 #include "drawing/PoseEstimatedGeometryPrinter.h"
 #include "drawing/UndistortedWebcamPrinter.h"
 
-
 int main() {
     const auto cam = cv::VideoCapture(0);
     if (!cam.isOpened()) {
@@ -75,10 +74,9 @@ int main() {
             frame_width, frame_height, "images/targets/default.png", camera_matrix, cv::noArray()
         };
 
-        // todo: adjust implementation to this specific file structure and file format
         // todo: outsource pose estimation into own source file to share it between ModelPrinter and PoseEstimatedGeometryPrinter
         ModelPrinter model_printer{
-            frame_width, frame_height, camera_matrix, cv::noArray()
+            frame_width, frame_height
         };
         //GeometryPrinter cube_printer{frame_width, frame_height};
         float theta = 0.0;
@@ -86,6 +84,10 @@ int main() {
 
         int periodic_counter = 0;
         while (!glfwWindowShouldClose(window)) {
+#ifdef EXPERIMENTS_ACTIVE
+            std::cout << "EXPERIMENTS: next iteration" << std::endl;
+#endif
+
             glClearColor(0.1f, 0.2f, 0.3f, 1.0f);
             // todo during testing it seemed like setting glClearDepth didn't change anything, why? shouldn't this be mandatory?
             glClearDepth(1.0f);
