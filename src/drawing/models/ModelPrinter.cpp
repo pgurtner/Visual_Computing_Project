@@ -85,62 +85,66 @@ void ModelPrinter::init_pkmn(const std::string &target_path, const std::string &
     pkmns.push_back(std::move(p));
 }
 
-int ModelPrinter::select_pkmn(const cv::Mat &input_frame) {
-    FeatureMatching::FeatureRepresentation input_features;
+int ModelPrinter::select_pkmn(FeatureMatching::FeatureRepresentation &input_features) {
+    int hit_index = -1;
+    int status = FeatureMatching::compute_robust_matches(features_config, pkmns[current_pkmn].features, input_features,
+                                                         50,
+                                                         matching_ctx);
+    if (status == 0) {
+        hit_index = current_pkmn;
+    } else {
+        for (int i = 0; i < pkmns.size(); i++) {
+            if (i == current_pkmn) continue;
 
-    FeatureMatching::compute_features(
-        features_config, input_frame, input_features);
-
-    int best_so_far_index = -1;
-
-    // at least four inliers are needed for pose estimation
-    int best_so_far_inlier_count = 4;
-
-    FeatureMatching::RobustMatchingContext matching_ctx;
-
-    for (int i = 0; i < pkmns.size(); i++) {
-        int status;
-        //benchmark("ransac", [&]() {
-            status = FeatureMatching::compute_robust_matches(features_config, pkmns[i].features, input_features,
+            status = FeatureMatching::compute_robust_matches(features_config, pkmns[i].features,
+                                                             input_features, 50,
                                                              matching_ctx);
-        //});
 
-        if (status != 0) {
-            continue;
-        }
-
-        std::cout << matching_ctx.get_inlier_count() << std::endl;
-
-        if (matching_ctx.get_inlier_count() > best_so_far_inlier_count) {
-            best_so_far_index = i;
-            best_so_far_inlier_count = matching_ctx.get_inlier_count();
-
-            // filter points to absolutely minimize memory access
-            // todo there's probably some more efficient way than to add element after element
-            inlier_target_obj_pts.clear();
-            inlier_input_pts.clear();
-            for (const int idx: matching_ctx.inliers) {
-                inlier_target_obj_pts.push_back(matching_ctx.target_obj_pts[idx]);
-                inlier_input_pts.push_back(matching_ctx.input_pts[idx]);
+            if (status == 0) {
+                hit_index = i;
+                break;
             }
         }
     }
 
-    return best_so_far_index;
+    return hit_index;
 }
 
 
 int ModelPrinter::draw(const cv::Mat &input_frame, const int periodic_counter) {
     std::cout << "===============================================================" << std::endl;
+    FeatureMatching::FeatureRepresentation input_features;
+
+    FeatureMatching::compute_features(
+        features_config, input_frame, input_features);
+
+
     if (periodic_counter % 5 == 0) {
         benchmark("total", [&]() {
-            current_pkmn = select_pkmn(input_frame);
+            current_pkmn = select_pkmn(input_features);
         });
     }
 
     if (current_pkmn < 0) {
         return -1;
     }
+
+
+    int status = FeatureMatching::compute_robust_matches(features_config, pkmns[current_pkmn].features, input_features,
+                                                         200,
+                                                         matching_ctx);
+
+    if (status != 0) {
+        return -1;
+    }
+
+    inlier_target_obj_pts.clear();
+    inlier_input_pts.clear();
+    for (const int idx: matching_ctx.inliers) {
+        inlier_target_obj_pts.push_back(matching_ctx.target_obj_pts[idx]);
+        inlier_input_pts.push_back(matching_ctx.input_pts[idx]);
+    }
+
 
     // todo creating this once as an attribute should be more efficient, but no idea how to do this with deleted constructors
     // but maybe you just have to write your own constructors?
@@ -149,7 +153,7 @@ int ModelPrinter::draw(const cv::Mat &input_frame, const int periodic_counter) {
     };
 
     glm::mat4 pose;
-    const int status = FeatureMatching::compute_pose(pose_ctx, pose);
+    status = FeatureMatching::compute_pose(pose_ctx, pose);
 
     if (status != 0) {
         return status;

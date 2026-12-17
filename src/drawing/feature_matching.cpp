@@ -29,7 +29,7 @@ namespace FeatureMatching {
     }
 
     FeatureConfig::FeatureConfig()
-        : sift(cv::ORB::create(2000)),
+        : feature_alg(cv::ORB::create(2000)),
           matcher(cv::BFMatcher::create(cv::NORM_HAMMING)) {
     }
 
@@ -47,7 +47,7 @@ namespace FeatureMatching {
 
     void compute_features(const FeatureConfig &cfg, const cv::Mat &ref_img, FeatureRepresentation &rep) {
         benchmark("sift", [&]() {
-            cfg.sift->detectAndCompute(ref_img, cv::noArray(), rep.keypoints, rep.descriptor);
+            cfg.feature_alg->detectAndCompute(ref_img, cv::noArray(), rep.keypoints, rep.descriptor);
         });
 
         rep.width = static_cast<float>(ref_img.cols);
@@ -88,7 +88,7 @@ namespace FeatureMatching {
     }
 
     int compute_robust_matches(const FeatureConfig &cfg, const FeatureRepresentation &target,
-                               const FeatureRepresentation &input,
+                               const FeatureRepresentation &input, const int n_iter,
                                RobustMatchingContext &ctx) {
         ctx.clean_up();
 
@@ -131,7 +131,7 @@ namespace FeatureMatching {
                 camera_matrix, cv::noArray(),
                 ctx.rvec, ctx.tvec,
                 /*useExtrinsicGuess=*/false,
-                /*iterationsCount=*/200,
+                /*iterationsCount=*/n_iter,
                 /*reprojectionError=*/4.0f,
                 /*confidence=*/0.99,
                 ctx.inliers,

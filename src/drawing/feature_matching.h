@@ -42,7 +42,7 @@
 
 namespace FeatureMatching {
     struct FeatureConfig {
-        cv::Ptr<cv::ORB> sift;
+        cv::Ptr<cv::ORB> feature_alg;
         cv::Ptr<cv::BFMatcher> matcher;
 
         FeatureConfig();
@@ -88,7 +88,7 @@ namespace FeatureMatching {
     void compute_features(const FeatureConfig &cfg, const std::string &ref_img_path, FeatureRepresentation &rep);
 
     int compute_robust_matches(const FeatureConfig &cfg, const FeatureRepresentation &target,
-                               const FeatureRepresentation &input,
+                               const FeatureRepresentation &input, int n_iter,
                                RobustMatchingContext &ctx);
 
     /**

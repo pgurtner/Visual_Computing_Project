@@ -33,15 +33,15 @@ public:
 private:
     void init_pkmn(const std::string &target_path, const std::string &model_path);
 
-    int select_pkmn(const cv::Mat &input_frame);
+    int select_pkmn(FeatureMatching::FeatureRepresentation &input_features);
 
     // todo features_config and opengl_conversion are defacto static
     FeatureMatching::FeatureConfig features_config;
+    FeatureMatching::RobustMatchingContext matching_ctx;
     glm::mat4 opengl_conversion;
 
     std::vector<Pkmn> pkmns;
     int current_pkmn;
-    FeatureMatching::RobustMatchingContext current_pkmn_matching_ctx;
 
     // vectors etc. for the last pose estimation call to minimize memory allocations
     cv::Mat R, rvec, tvec;
