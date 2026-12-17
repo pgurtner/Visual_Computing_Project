@@ -15,10 +15,7 @@ ModelPrinter::ModelPrinter(const int frame_width, const int frame_height,
     sift = cv::SIFT::create(2000);
     matcher = cv::BFMatcher::create(cv::NORM_L2);
 
-    // todo the problem is that even with emplace_back, when the capacity of models is reached, memory gets reallocated and that causes problems because destructor or something in ShaderProgram breaks in that case
-    // todo solve properly, not by avoiding reallocations :)
-    // todo also generally block copies where they are unwanted
-    models.reserve(20);
+    pkmns.reserve(11);
 
     init_pkmn(
         "images/targets/pkmn/Glumanda_(ME_Black_Star_Promos_038).png",
@@ -70,20 +67,17 @@ void ModelPrinter::init_pkmn(const std::string &target_path, const std::string &
         throw std::runtime_error("Could not load reference image.");
     }
 
-    target_widths.push_back(static_cast<float>(ref.cols));
-    target_heights.push_back(static_cast<float>(ref.rows));
-
     std::vector<cv::KeyPoint> kps;
     cv::Mat desc;
     sift->detectAndCompute(ref, cv::noArray(), kps, desc);
 
-    // todo make sure that these two calls don't cause any unwanted move semantics issues
-    models.emplace_back(model_path);
-    feature_matchers.emplace_back(frame_width, frame_height, target_path,
-                                  camera_matrix, dist_coefficients);
+    Pkmn p{
+        Model(model_path),
+        FeatureMatcher(frame_width, frame_height, target_path, camera_matrix, dist_coefficients),
+        kps, desc, static_cast<float>(ref.cols), static_cast<float>(ref.rows)
+    };
 
-    keypoints.push_back(kps);
-    descriptors.push_back(desc);
+    pkmns.push_back(std::move(p));
 }
 
 int ModelPrinter::select_pkmn(const cv::Mat &input_frame) const {
@@ -107,14 +101,14 @@ int ModelPrinter::select_pkmn(const cv::Mat &input_frame) const {
     cv::Mat trash1;
     cv::Mat trash2;
     std::vector<int> inliers;
-    for (int i = 0; i < models.size(); i++) {
+    for (int i = 0; i < pkmns.size(); i++) {
         matches.clear();
         pts1.clear();
         pts2.clear();
         objPts.clear();
         inliers.clear();
 
-        matcher->knnMatch(descriptors[i], input_desc, matches, 2);
+        matcher->knnMatch(pkmns[i].descriptor, input_desc, matches, 2);
 
         // simple ratio picking
         // todo copied from FeatureMatcher.cpp, somehow reuse this code
@@ -122,7 +116,7 @@ int ModelPrinter::select_pkmn(const cv::Mat &input_frame) const {
             if (match.size() < 2) continue;
 
             if (match[0].distance < 0.8 * match[1].distance) {
-                pts1.push_back(keypoints[i][match[0].queryIdx].pt);
+                pts1.push_back(pkmns[i].keypoints[match[0].queryIdx].pt);
                 pts2.push_back(input_kps[match[0].trainIdx].pt);
             }
         }
@@ -133,8 +127,8 @@ int ModelPrinter::select_pkmn(const cv::Mat &input_frame) const {
         }
 
         // todo determine actual physical_width
-        const float scale_x = physical_width / target_widths[i];
-        const float scale_y = physical_height / target_heights[i];
+        const float scale_x = physical_width / pkmns[i].target_width;
+        const float scale_y = physical_height / pkmns[i].target_height;
 
         for (const auto &p: pts1)
             objPts.push_back({
@@ -169,7 +163,7 @@ int ModelPrinter::select_pkmn(const cv::Mat &input_frame) const {
 
 
 int ModelPrinter::draw(const cv::Mat &input_frame, const int periodic_counter) {
-    if (periodic_counter % 1 == 0) {
+    if (periodic_counter % 5 == 0) {
         int pkmn_index = select_pkmn(input_frame);
         //std::cout << pkmn_index << std::endl;
         if (pkmn_index < 0) {
@@ -179,7 +173,8 @@ int ModelPrinter::draw(const cv::Mat &input_frame, const int periodic_counter) {
     }
 
     glm::mat4 mvp;
-    const int status = feature_matchers[current_pkmn].compute_mvp(0.0, input_frame, mvp);
+    // todo this could reuse the RANSAC results from pkmn detection
+    const int status = pkmns[current_pkmn].feature_matcher.compute_mvp(0.0, input_frame, mvp);
 
     // feature_printer.draw(feature_matcher.kps2, glm::vec4(0.0, 0.0, 0.0, 1.0));
     //feature_printer.draw(feature_matcher.pts2, glm::vec4(1.0, 0.0, 0.0, 1.0));
@@ -192,7 +187,7 @@ int ModelPrinter::draw(const cv::Mat &input_frame, const int periodic_counter) {
 
     //std::cout << glm::to_string(mvp) << std::endl;
 
-    models[current_pkmn].draw(mvp);
+    pkmns[current_pkmn].model.draw(mvp);
 
     return 0;
 }

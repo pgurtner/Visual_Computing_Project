@@ -11,6 +11,15 @@
 #include "../FeaturePrinter.h"
 #include "Model.h"
 
+struct Pkmn {
+    Model model;
+    FeatureMatcher feature_matcher;
+    std::vector<cv::KeyPoint> keypoints;
+    cv::Mat descriptor;
+    float target_width;
+    float target_height;
+};
+
 class ModelPrinter {
 public:
     explicit ModelPrinter(int frame_width, int frame_height,
@@ -40,13 +49,7 @@ private:
     cv::Ptr<cv::SIFT> sift;
     cv::Ptr<cv::BFMatcher> matcher;
 
-    // don't want to handle move semantics, so separate vectors it is
-    std::vector<Model> models;
-    std::vector<FeatureMatcher> feature_matchers;
-    std::vector<std::vector<cv::KeyPoint> > keypoints;
-    std::vector<cv::Mat> descriptors;
-    std::vector<float> target_widths;
-    std::vector<float> target_heights;
+    std::vector<Pkmn> pkmns;
 
     int current_pkmn;
 };

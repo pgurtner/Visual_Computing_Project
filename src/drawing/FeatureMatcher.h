@@ -9,6 +9,43 @@
 #include <opencv2/features2d.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
+// todo this is more like an internal thing of FeatureMatcher, maybe C++ has something to keep it hidden inside the class
+// context for compute_mvp calls to avoid freeing and reallocating several vectors all the time
+struct MatchingContext {
+public:
+    void clean_up_draw_call();
+
+    friend class FeatureMatcher;
+
+private:
+    std::vector<cv::KeyPoint> kps1, kps2;
+    cv::Mat desc1, desc2;
+    std::vector<std::vector<cv::DMatch> > matches;
+    std::vector<cv::Point2f> pts1, pts2;
+    std::vector<bool> usedWebcamFeatures;
+    std::vector<bool> usedReferenceFeatures;
+    std::vector<cv::Point3f> objPts;
+
+    std::vector<int> inliers;
+    std::vector<cv::Point3f> inlierObj;
+    std::vector<cv::Point2f> inlierImg;
+    cv::Mat rvec;
+    cv::Mat tvec;
+    cv::Mat R;
+};
+
+inline void MatchingContext::clean_up_draw_call() {
+    pts1.clear();
+    pts2.clear();
+    objPts.clear();
+    inlierImg.clear();
+    inlierObj.clear();
+    inliers.clear();
+
+    // todo: are these necessary or are they overwritten either way by the respective methods?
+    matches.clear();
+    kps2.clear();
+}
 
 class FeatureMatcher {
 public:
@@ -25,10 +62,6 @@ public:
 
     FeatureMatcher &operator=(FeatureMatcher &&) noexcept = default;
 
-    // todo this is extremely unclean, currently just for debugging, but implement properly if this becomes a part of the project
-    std::vector<cv::KeyPoint> kps2;
-    std::vector<cv::Point2f> pts2;
-
 private:
     glm::mat4 compute_opengl_projection();
 
@@ -40,8 +73,6 @@ private:
 
     void pick_matches_with_onesided_bijection();
 
-    void clean_up_draw_call();
-
     int ref_width, ref_height, frame_width, frame_height;
     cv::Mat cam_matrix;
     cv::_InputOutputArray dist_coefficients;
@@ -49,22 +80,7 @@ private:
 
     cv::Ptr<cv::SIFT> sift;
     cv::Ptr<cv::DescriptorMatcher> matcher;
-
-    // vectors for pose estimation to avoid reallocating them in each draw
-    // todo: initialize with size
-    std::vector<cv::KeyPoint> kps1;
-    cv::Mat desc1, desc2;
-    std::vector<std::vector<cv::DMatch> > matches;
-    std::vector<cv::Point2f> pts1;
-    std::vector<bool> usedWebcamFeatures;
-    std::vector<bool> usedReferenceFeatures;
-    std::vector<cv::Point3f> objPts;
-
-    std::vector<int> inliers;
-    std::vector<cv::Point3f> inlierObj;
-    std::vector<cv::Point2f> inlierImg;
-    cv::Mat rvec;
-    cv::Mat tvec;
+    MatchingContext mctx;
 };
 
 #endif //VCPROJECT_FEATUREMATCHER_H

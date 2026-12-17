@@ -33,8 +33,8 @@ PoseEstimatedGeometryPrinter::PoseEstimatedGeometryPrinter(const int width, cons
 int PoseEstimatedGeometryPrinter::draw(float theta, const cv::Mat &input_frame) {
     const int status = GeometryPrinter::draw(theta, input_frame);
 
-    printer.draw(matcher.kps2, glm::vec4(0.0, 0.0, 0.0, 1.0));
-    printer.draw(matcher.pts2, glm::vec4(1.0, 0.0, 0.0, 1.0));
+    // printer.draw(matcher.kps2, glm::vec4(0.0, 0.0, 0.0, 1.0));
+    // printer.draw(matcher.pts2, glm::vec4(1.0, 0.0, 0.0, 1.0));
 
     return status;
 }

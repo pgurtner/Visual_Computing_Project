@@ -22,7 +22,7 @@ FeatureMatcher::FeatureMatcher(const int frame_width, const int frame_height,
     ref_height = ref.rows;
 
     sift = cv::SIFT::create(2000);
-    sift->detectAndCompute(ref, cv::noArray(), kps1, desc1);
+    sift->detectAndCompute(ref, cv::noArray(), mctx.kps1, mctx.desc1);
 
     matcher = cv::BFMatcher::create(cv::NORM_L2);
 
@@ -31,21 +31,28 @@ FeatureMatcher::FeatureMatcher(const int frame_width, const int frame_height,
 
 
 int FeatureMatcher::compute_mvp(const float theta, const cv::Mat &input_frame, glm::mat4 &mvp) {
-    clean_up_draw_call();
+    mctx.clean_up_draw_call();
 
-    sift->detectAndCompute(input_frame, cv::noArray(), kps2, desc2);
+    sift->detectAndCompute(input_frame, cv::noArray(), mctx.kps2, mctx.desc2);
 
-    if (desc2.empty()) {
+#ifdef EXPERIMENT_WEBCAM_ACCURACY
+    std::cout << "EXPERIMENT_WEBCAM_ACCURACY: " << kps2.size() << std::endl;
+#endif
+#ifdef EXPERIMENT_FEATURE_COUNT_JITTER_CORRELATION
+    std::cout << "EXPERIMENT_FEATURE_COUNT_JITTER_CORRELATION: " << kps2.size() << std::endl;
+#endif
+
+    if (mctx.desc2.empty()) {
         // no features in webcam
         return 1;
     }
 
-    matcher->knnMatch(desc1, desc2, matches, 2);
+    matcher->knnMatch(mctx.desc1, mctx.desc2, mctx.matches, 2);
 
     // several other options available, see below
     pick_matches_with_onesided_bijection();
 
-    if (pts1.size() < 4) {
+    if (mctx.pts1.size() < 4) {
         // too few matched keypoints
         return 2;
     }
@@ -54,8 +61,8 @@ int FeatureMatcher::compute_mvp(const float theta, const cv::Mat &input_frame, g
     const float scaleX_ = physical_width / static_cast<float>(ref_width);
     const float scaleY_ = physical_height / static_cast<float>(ref_height);
 
-    for (const auto &p: pts1)
-        objPts.push_back({
+    for (const auto &p: mctx.pts1)
+        mctx.objPts.push_back({
             p.x * scaleX_, // pixel col → metric X
             p.y * scaleY_, // pixel row → metric Y
             0.0f // Z = 0 by assumption
@@ -64,43 +71,54 @@ int FeatureMatcher::compute_mvp(const float theta, const cv::Mat &input_frame, g
     // - find inliers with ransac
     // todo: claude said ippe is better for coplanar points, understand this and make own decision
     const bool ok = cv::solvePnPRansac(
-        objPts, pts2,
+        mctx.objPts, mctx.pts2,
         cam_matrix, dist_coefficients,
-        rvec, tvec,
+        mctx.rvec, mctx.tvec,
         /*useExtrinsicGuess=*/false,
         /*iterationsCount=*/200,
         /*reprojectionError=*/4.0f,
         /*confidence=*/0.99,
-        inliers,
+        mctx.inliers,
         cv::SOLVEPNP_IPPE
     );
 
-    if (!ok || inliers.size() < 4) {
+#ifdef EXPERIMENT_FEATURE_COUNT_JITTER_CORRELATION
+    std::cout << "EXPERIMENT_FEATURE_COUNT_JITTER_CORRELATION: #inliers = " << inliers.size() << std::endl;
+#endif
+
+#ifdef EXPERIMENT_WEBCAM_SPEED
+    std::cout << "EXPERIMENT_WEBCAM_SPEED: #inliers = " << inliers.size() << std::endl;
+#endif
+
+    if (!ok || mctx.inliers.size() < 4) {
         // no homography found
         return 3;
     }
 
     // Refine on inliers only
-    for (const int idx: inliers) {
-        inlierObj.push_back(objPts[idx]);
-        inlierImg.push_back(pts2[idx]);
+    for (const int idx: mctx.inliers) {
+        mctx.inlierObj.push_back(mctx.objPts[idx]);
+        mctx.inlierImg.push_back(mctx.pts2[idx]);
     }
 
     // todo: claude said ippe is better for coplanar points, understand this and make own decision
-    cv::solvePnP(inlierObj, inlierImg, cam_matrix, dist_coefficients,
-                 rvec, tvec, /*useExtrinsicGuess=*/true,
+    cv::solvePnP(mctx.inlierObj, mctx.inlierImg, cam_matrix, dist_coefficients,
+                 mctx.rvec, mctx.tvec, /*useExtrinsicGuess=*/true,
                  cv::SOLVEPNP_IPPE);
+
+#ifdef EXPERIMENT_FEATURE_COUNT_JITTER_CORRELATION
+    //std::cout << "EXPERIMENT_FEATURE_COUNT_JITTER_CORRELATION: rvec = " << rvec << "; tvec = " << tvec << std::endl;
+#endif
 
     // set MVP matrix
     // todo handle distortion
-    cv::Mat R;
-    cv::Rodrigues(rvec, R);
+    cv::Rodrigues(mctx.rvec, mctx.R);
 
     const glm::mat4 view(
-        R.at<double>(0, 0), -R.at<double>(1, 0), -R.at<double>(2, 0), 0.0,
-        R.at<double>(0, 1), -R.at<double>(1, 1), -R.at<double>(2, 1), 0.0,
-        R.at<double>(0, 2), -R.at<double>(1, 2), -R.at<double>(2, 2), 0.0,
-        tvec.at<double>(0), -tvec.at<double>(1), -tvec.at<double>(2), 1.0);
+        mctx.R.at<double>(0, 0), -mctx.R.at<double>(1, 0), -mctx.R.at<double>(2, 0), 0.0,
+        mctx.R.at<double>(0, 1), -mctx.R.at<double>(1, 1), -mctx.R.at<double>(2, 1), 0.0,
+        mctx.R.at<double>(0, 2), -mctx.R.at<double>(1, 2), -mctx.R.at<double>(2, 2), 0.0,
+        mctx.tvec.at<double>(0), -mctx.tvec.at<double>(1), -mctx.tvec.at<double>(2), 1.0);
 
     mvp = opengl_projection * view;
 
@@ -132,27 +150,13 @@ glm::mat4 FeatureMatcher::compute_opengl_projection() {
     return P;
 }
 
-void FeatureMatcher::clean_up_draw_call() {
-    // empty vectors ========================================0
-    pts1.clear();
-    pts2.clear();
-    objPts.clear();
-    inlierImg.clear();
-    inlierObj.clear();
-    inliers.clear();
-
-    // todo: are these necessary or are they overwritten either way by the respective methods?
-    matches.clear();
-    kps2.clear();
-}
-
 void FeatureMatcher::pick_matches() {
-    for (const auto &match: matches) {
+    for (const auto &match: mctx.matches) {
         if (match.size() < 2) continue;
 
         if (match[0].distance < 0.8 * match[1].distance) {
-            pts1.push_back(kps1[match[0].queryIdx].pt);
-            pts2.push_back(kps2[match[0].trainIdx].pt);
+            mctx.pts1.push_back(mctx.kps1[match[0].queryIdx].pt);
+            mctx.pts2.push_back(mctx.kps2[match[0].trainIdx].pt);
         }
     }
 }
@@ -164,10 +168,10 @@ void FeatureMatcher::pick_matches_by_ratio() {
 // todo: both bijection approaches are implemented greedily, their performance might be improved by computing the global optimum under the bijection restriction
 void FeatureMatcher::pick_matches_with_bijection() {
     // enforce bijection
-    usedReferenceFeatures.assign(desc1.rows, false);
-    usedWebcamFeatures.assign(desc2.rows, false);
+    mctx.usedReferenceFeatures.assign(mctx.desc1.rows, false);
+    mctx.usedWebcamFeatures.assign(mctx.desc2.rows, false);
 
-    for (const auto &match: matches) {
+    for (const auto &match: mctx.matches) {
         if (match.size() < 2) continue;
 
         if (match[0].distance < 0.8 * match[1].distance) {
@@ -177,12 +181,12 @@ void FeatureMatcher::pick_matches_with_bijection() {
             // enforce a 1:1 feature mapping
             // it seemed like far too many features got mapped from reference to webcam
             // no idea if this is a proper solution
-            if (!usedReferenceFeatures[refIdx] && !usedWebcamFeatures[webcamIdx]) {
-                pts1.push_back(kps1[match[0].queryIdx].pt);
-                pts2.push_back(kps2[match[0].trainIdx].pt);
+            if (!mctx.usedReferenceFeatures[refIdx] && !mctx.usedWebcamFeatures[webcamIdx]) {
+                mctx.pts1.push_back(mctx.kps1[match[0].queryIdx].pt);
+                mctx.pts2.push_back(mctx.kps2[match[0].trainIdx].pt);
 
-                usedReferenceFeatures[refIdx] = true;
-                usedWebcamFeatures[webcamIdx] = true;
+                mctx.usedReferenceFeatures[refIdx] = true;
+                mctx.usedWebcamFeatures[webcamIdx] = true;
             }
         }
     }
@@ -191,8 +195,8 @@ void FeatureMatcher::pick_matches_with_bijection() {
 void FeatureMatcher::pick_matches_with_onesided_bijection() {
     // the found matches depend on the iteration order
     // enforce one-sided 1:1 mapping
-    usedWebcamFeatures.assign(desc2.rows, false);
-    for (const auto &match: matches) {
+    mctx.usedWebcamFeatures.assign(mctx.desc2.rows, false);
+    for (const auto &match: mctx.matches) {
         if (match.size() < 2) continue;
 
         if (match[0].distance < 0.8 * match[1].distance) {
@@ -201,11 +205,11 @@ void FeatureMatcher::pick_matches_with_onesided_bijection() {
             // enforce a 1:1 feature mapping
             // it seemed like far too many features got mapped from reference to webcam
             // no idea if this is a proper solution
-            if (!usedWebcamFeatures[webcamIdx]) {
-                pts1.push_back(kps1[match[0].queryIdx].pt);
-                pts2.push_back(kps2[match[0].trainIdx].pt);
+            if (!mctx.usedWebcamFeatures[webcamIdx]) {
+                mctx.pts1.push_back(mctx.kps1[match[0].queryIdx].pt);
+                mctx.pts2.push_back(mctx.kps2[match[0].trainIdx].pt);
 
-                usedWebcamFeatures[webcamIdx] = true;
+                mctx.usedWebcamFeatures[webcamIdx] = true;
             }
         }
     }
