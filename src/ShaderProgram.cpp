@@ -8,6 +8,7 @@
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
+#include <utility>
 
 ShaderProgram::ShaderProgram(const std::string &vertexPath, const std::string &fragmentPath) {
     // vertex shader
@@ -140,4 +141,13 @@ void ShaderProgram::checkCompileErrors(const GLuint shader, const std::string &t
                     << "\n";
         }
     }
+}
+
+// two ideas from claude to fix OpenGL id management when moves happens,
+ShaderProgram::ShaderProgram(ShaderProgram &&other) noexcept : _id(std::exchange(other._id, 0)) {
+}
+
+ShaderProgram &ShaderProgram::operator=(ShaderProgram &&other) noexcept {
+    std::swap(_id, other._id);
+    return *this;
 }

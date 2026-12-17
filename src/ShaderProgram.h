@@ -35,9 +35,9 @@ public:
 
     ShaderProgram &operator=(const ShaderProgram &) = delete;
 
-    ShaderProgram(ShaderProgram &&) noexcept = default;
+    ShaderProgram(ShaderProgram &&) noexcept;
 
-    ShaderProgram &operator=(ShaderProgram &&) noexcept = default;
+    ShaderProgram &operator=(ShaderProgram &&) noexcept;
 
 private:
     GLuint _id;
