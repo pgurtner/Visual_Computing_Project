@@ -86,10 +86,10 @@ const cv::Mat distortion_coefficients = (cv::Mat_<double>(1, 5) <<
 //                                          0.0003652488840190838, 4.064317119826035);
 //
 
+// eink tablet: 0.172 x 0.239 cm
 // large printout ar target from lecture: 20 x 20 cm
 // ar target on phone: 6.5 x 6.5 cm
-// todo measure sizes on phone screen
-constexpr float physical_width = 0.2;
-constexpr float physical_height = 0.2;
+constexpr float physical_width = 0.172;
+constexpr float physical_height = 0.239;
 
 #endif //VCPROJECT_CONSTANTS_H

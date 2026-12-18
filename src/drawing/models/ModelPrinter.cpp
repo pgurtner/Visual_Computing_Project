@@ -3,26 +3,9 @@
 //
 
 #include "ModelPrinter.h"
-#include <chrono>
 #include <glm/gtx/string_cast.hpp>
 
-void benchmark(const std::string &title, const std::function<void()> &f) {
-    const auto start =
-            std::chrono::high_resolution_clock::now();
-
-    f();
-
-    const auto stop =
-            std::chrono::high_resolution_clock::now();
-
-    const auto duration =
-            std::chrono::duration_cast<std::chrono::microseconds>(
-                stop - start);
-
-    // std::cout << title << " "
-    //         << duration.count()
-    //         << " microseconds" << std::endl;
-}
+#include "../../benchmarking.h"
 
 ModelPrinter::ModelPrinter(const int frame_width, const int frame_height) : current_pkmn(0) {
     opengl_conversion = FeatureMatching::compute_opengl_projection(frame_width, frame_height);
@@ -71,7 +54,7 @@ ModelPrinter::ModelPrinter(const int frame_width, const int frame_height) : curr
     init_pkmn(
         "images/targets/default.png",
         "models/3d/3DS - Pokemon X _ Y - Pokemon (2nd Generation) - #0248 Tyranitar/Pokemon XY/Tyranitar/Tyranitar_ColladaMax.DAE");
-    }
+}
 
 void ModelPrinter::init_pkmn(const std::string &target_path, const std::string &model_path) {
     FeatureMatching::FeatureRepresentation rep;
@@ -86,21 +69,23 @@ void ModelPrinter::init_pkmn(const std::string &target_path, const std::string &
 }
 
 int ModelPrinter::select_pkmn(FeatureMatching::FeatureRepresentation &input_features) {
+    constexpr int n_iter = 50;
+    constexpr int inlier_threshold = 4;
     int hit_index = -1;
     int status = FeatureMatching::compute_robust_matches(features_config, pkmns[current_pkmn].features, input_features,
-                                                         50,
+                                                         n_iter,
                                                          matching_ctx);
-    if (status == 0) {
+    if (status == 0 && matching_ctx.inliers.size() > inlier_threshold) {
         hit_index = current_pkmn;
     } else {
         for (int i = 0; i < pkmns.size(); i++) {
             if (i == current_pkmn) continue;
 
             status = FeatureMatching::compute_robust_matches(features_config, pkmns[i].features,
-                                                             input_features, 50,
+                                                             input_features, n_iter,
                                                              matching_ctx);
 
-            if (status == 0) {
+            if (status == 0 && matching_ctx.inliers.size() > inlier_threshold) {
                 hit_index = i;
                 break;
             }
@@ -111,18 +96,15 @@ int ModelPrinter::select_pkmn(FeatureMatching::FeatureRepresentation &input_feat
 }
 
 
-int ModelPrinter::draw(const cv::Mat &input_frame, const int periodic_counter) {
-    //std::cout << "===============================================================" << std::endl;
+int ModelPrinter::draw(const cv::Mat &input_frame, const int64 iteration_counter) {
     FeatureMatching::FeatureRepresentation input_features;
 
     FeatureMatching::compute_features(
         features_config, input_frame, input_features);
 
 
-    if (periodic_counter % 1 == 0) {
-        benchmark("total", [&]() {
-            current_pkmn = select_pkmn(input_features);
-        });
+    if (iteration_counter % 1 == 0) {
+        current_pkmn = select_pkmn(input_features);
     }
 
     if (current_pkmn < 0) {
@@ -138,6 +120,9 @@ int ModelPrinter::draw(const cv::Mat &input_frame, const int periodic_counter) {
         return -1;
     }
 
+    Benchmarking::log("inlier_count", matching_ctx.inliers.size());
+    Benchmarking::log("matched_keypoints", matching_ctx.target_pts.size());
+
     inlier_target_obj_pts.clear();
     inlier_input_pts.clear();
     for (const int idx: matching_ctx.inliers) {
@@ -149,8 +134,12 @@ int ModelPrinter::draw(const cv::Mat &input_frame, const int periodic_counter) {
     // todo creating this once as an attribute should be more efficient, but no idea how to do this with deleted constructors
     // but maybe you just have to write your own constructors?
     FeatureMatching::PoseEstimationContext pose_ctx{
-        R, matching_ctx.rvec, matching_ctx.tvec, inlier_target_obj_pts, inlier_input_pts,
+        R, matching_ctx.rvec, matching_ctx.tvec, inlier_target_obj_pts, inlier_input_pts, matching_ctx.rvecs,
+        matching_ctx.tvecs, matching_ctx.reprojection_error
     };
+
+    Benchmarking::log("rvec", matching_ctx.rvec);
+    Benchmarking::log("tvec", matching_ctx.tvec);
 
     glm::mat4 pose;
     status = FeatureMatching::compute_pose(pose_ctx, pose);

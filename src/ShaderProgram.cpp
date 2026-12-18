@@ -79,7 +79,6 @@ void ShaderProgram::setInt1(const std::string &varName, int value) const {
     glUniform1i(varId, value);
 }
 
-// from ChatGPT
 std::string ShaderProgram::readFile(const std::string &path) {
     std::ifstream file(path);
 
@@ -93,7 +92,6 @@ std::string ShaderProgram::readFile(const std::string &path) {
     return buffer.str();
 }
 
-// from ChatGPT
 void ShaderProgram::checkCompileErrors(const GLuint shader, const std::string &type) {
     GLint success;
     GLchar infoLog[1024];
@@ -143,7 +141,6 @@ void ShaderProgram::checkCompileErrors(const GLuint shader, const std::string &t
     }
 }
 
-// two ideas from claude to fix OpenGL id management when moves happens,
 ShaderProgram::ShaderProgram(ShaderProgram &&other) noexcept : _id(std::exchange(other._id, 0)) {
 }
 

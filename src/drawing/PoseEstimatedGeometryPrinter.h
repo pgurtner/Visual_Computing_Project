@@ -8,8 +8,6 @@
 #include <opencv2/opencv.hpp>
 
 #include "FeaturePrinter.h"
-#include "FeatureMatcher.h"
-
 
 class PoseEstimatedGeometryPrinter : public GeometryPrinter {
 public:
@@ -30,7 +28,6 @@ protected:
     int compute_mvp(float theta, const cv::Mat &input_frame, glm::mat4 &mvp) override;
 
 private:
-    FeatureMatcher matcher;
     FeaturePrinter printer;
     glm::mat4 model;
 };

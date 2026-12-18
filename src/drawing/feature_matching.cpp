@@ -7,27 +7,11 @@
 #include <opencv2/opencv.hpp>
 #include <opencv2/features2d.hpp>
 #include <glm/gtc/matrix_transform.hpp>
+
+#include "../benchmarking.h"
 #include "../constants.h"
 
 namespace FeatureMatching {
-    void benchmark(const std::string &title, const std::function<void()> &f) {
-        const auto start =
-                std::chrono::high_resolution_clock::now();
-
-        f();
-
-        const auto stop =
-                std::chrono::high_resolution_clock::now();
-
-        const auto duration =
-                std::chrono::duration_cast<std::chrono::microseconds>(
-                    stop - start);
-
-        // std::cout << title << " "
-        //         << duration.count()
-        //         << " microseconds" << std::endl;
-    }
-
     FeatureConfig::FeatureConfig()
         : feature_alg(cv::SIFT::create(2000)),
           matcher(cv::BFMatcher::create(cv::NORM_L2)) {
@@ -42,6 +26,9 @@ namespace FeatureMatching {
 
         rvec = cv::Scalar(0, 0, 0);
         tvec = cv::Scalar(0, 0, 0);
+
+        rvecs.clear();
+        tvecs.clear();
     }
 
     int RobustMatchingContext::get_inlier_count() const {
@@ -49,9 +36,7 @@ namespace FeatureMatching {
     }
 
     void compute_features(const FeatureConfig &cfg, const cv::Mat &ref_img, FeatureRepresentation &rep) {
-        benchmark("sift", [&]() {
-            cfg.feature_alg->detectAndCompute(ref_img, cv::noArray(), rep.keypoints, rep.descriptor);
-        });
+        cfg.feature_alg->detectAndCompute(ref_img, cv::noArray(), rep.keypoints, rep.descriptor);
 
         rep.width = static_cast<float>(ref_img.cols);
         rep.height = static_cast<float>(ref_img.rows);
@@ -95,17 +80,13 @@ namespace FeatureMatching {
                                RobustMatchingContext &ctx) {
         ctx.clean_up();
 
-        // todo more efficient error handling
         if (target.descriptor.empty() || input.descriptor.empty()) {
             // not enough descriptors
             return 1;
         }
 
-        benchmark("matcher", [&]() {
-            cfg.matcher->knnMatch(target.descriptor, input.descriptor, ctx.matches, 2);
-        });
+        cfg.matcher->knnMatch(target.descriptor, input.descriptor, ctx.matches, 2);
 
-        // has to set left_pts, rigth_pts
         pick_matches_with_onesided_bijection(ctx, target, input);
 
         if (ctx.target_pts.size() < 4) {
@@ -113,8 +94,6 @@ namespace FeatureMatching {
             return 2;
         }
 
-        // todo measure width and height on phone screen
-        // todo the printout target has a different size, either don't use it or make physical_<size> non-constant
         const float scale_x = physical_width / target.width;
         const float scale_y = physical_height / target.height;
 
@@ -126,21 +105,17 @@ namespace FeatureMatching {
             );
         }
 
-        // todo: claude said ippe is better for coplanar points, understand this and make own decision
-        bool ok;
-        benchmark("actual ransac", [&]() {
-            ok = cv::solvePnPRansac(
-                ctx.target_obj_pts, ctx.input_pts,
-                camera_matrix, cv::noArray(),
-                ctx.rvec, ctx.tvec,
-                /*useExtrinsicGuess=*/false,
-                /*iterationsCount=*/n_iter,
-                /*reprojectionError=*/4.0f,
-                /*confidence=*/0.99,
-                ctx.inliers,
-                cv::SOLVEPNP_ITERATIVE //cv::SOLVEPNP_IPPE
-            );
-        });
+        const bool ok = cv::solvePnPRansac(
+            ctx.target_obj_pts, ctx.input_pts,
+            camera_matrix, cv::noArray(),
+            ctx.rvec, ctx.tvec,
+            /*useExtrinsicGuess=*/false,
+            /*iterationsCount=*/n_iter,
+            /*reprojectionError=*/4.0f,
+            /*confidence=*/0.99,
+            ctx.inliers,
+            cv::SOLVEPNP_ITERATIVE //cv::SOLVEPNP_IPPE
+        );
 
         if (!ok) {
             // something failed in RANSAC
@@ -156,22 +131,34 @@ namespace FeatureMatching {
             // at least four inliers are needed
             return 1;
         }
-        // todo: claude said ippe is better for coplanar points, understand this and make own decision
-        const bool ok = cv::solvePnP(ctx.inlier_target_obj_pts, ctx.inlier_input_pts, camera_matrix, cv::noArray(),
-                                     ctx.rvec, ctx.tvec, /*useExtrinsicGuess=*/true,
-                                     cv::SOLVEPNP_ITERATIVE //cv::SOLVEPNP_IPPE
+
+
+        int solutions = cv::solvePnPGeneric(
+            ctx.inlier_target_obj_pts,
+            ctx.inlier_input_pts,
+            camera_matrix,
+            cv::noArray(),
+            ctx.rvecs,
+            ctx.tvecs,
+            true,
+            cv::SOLVEPNP_ITERATIVE,
+            ctx.rvec,
+            ctx.tvec,
+            ctx.reprojection_error
         );
 
-        if (!ok) {
+        if (solutions > 1) {
+            std::cout << "Number of solutions: " << solutions << std::endl;
+        }
+        // todo maybe this can be avoided by some pointer magic and assuming that solvePnPGeneric will never write more than one element into rvecs/tvecs
+        ctx.rvec = ctx.rvecs[0];
+        ctx.tvec = ctx.tvecs[0];
+        Benchmarking::log("reprojection_error", ctx.reprojection_error);
+
+        if (solutions == 0) {
             // something failed in PnP
             return 2;
         }
-
-        // // todo refine this empirical value
-        // if (ctx.rvec.at<double>(1) < 0.0) {
-        //     // probably a wrongly rotated pose due to PnP instability
-        //     return 4;
-        // }
 
         // set MVP matrix
         cv::Rodrigues(ctx.rvec, ctx.R);

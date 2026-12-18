@@ -11,35 +11,6 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include "../constants.h"
 
-/**
- * usage todo:
- * static: FeatureConfig cfg();
- *
- * list FeatureRepresentation reps;
- * for each image: compute_features(img, reps[i])
- *
- * ----
- * static: RobustMatchingContext ctx;
- *
- * Pkmn selection:
- *  for whatever:
- *      RobustMatch rm;
- *      compute_robust_matches(&cfg, &left, &right, physical_scale, &ctx, &rm);
- *  argmax(get_inlier_count.(rms)) ... // store rm for reuse in pose estimation
- *
- * Pose estimation:
- *  static: PoseEstimationContext ctx;
- *  static: opengl_conversion
- *  RobustMatch rm;
- *  compute_robust_matches(&cfg, &left, &right, physical_scale, &ctx, &rm);
- *
- *  glm::mat4 pose;
- *  compute_pose(&rm, &ctx, &pose);
- *
- *  glm::mat4 mvp = opengl_conversion * pose;
- *
- */
-
 namespace FeatureMatching {
     struct FeatureConfig {
         cv::Ptr<cv::SIFT> feature_alg;
@@ -65,6 +36,12 @@ namespace FeatureMatching {
         cv::Mat rvec, tvec;
         std::vector<int> inliers;
 
+        std::vector<cv::Mat> rvecs;
+        std::vector<cv::Mat> tvecs;
+
+        cv::Mat reprojection_error;
+
+
         std::vector<bool> used_webcam_features;
 
         void clean_up();
@@ -78,9 +55,10 @@ namespace FeatureMatching {
         std::vector<cv::Point3f> &inlier_target_obj_pts;
         std::vector<cv::Point2f> &inlier_input_pts;
 
-        // PoseEstimationContext(cv::Mat &R, const cv::Mat &rvec, const cv::Mat &tvec,
-        //                       const std::vector<cv::Point3f> &inlier_target_obj_pts,
-        //                       const std::vector<cv::Point2f> &inlier_input_pts);
+        std::vector<cv::Mat> &rvecs;
+        std::vector<cv::Mat> &tvecs;
+
+        cv::Mat &reprojection_error;
     };
 
     void compute_features(const FeatureConfig &cfg, const cv::Mat &ref_img, FeatureRepresentation &rep);
@@ -92,12 +70,6 @@ namespace FeatureMatching {
                                RobustMatchingContext &ctx);
 
     /**
-     *
-     * @param match_ctx
-     * @param ctx
-     * @param pose
-     * @return
-     *
      * Handing over all inner variables of a compute_robust_matches call is quite unclean but avoiding any memory reallocation
      * is absolute essential for fluent performance (as debugging has shown me in detail :) ).
      */

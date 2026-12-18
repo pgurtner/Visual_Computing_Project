@@ -12,8 +12,6 @@ PoseEstimatedGeometryPrinter::PoseEstimatedGeometryPrinter(const int width, cons
                                                            const std::string &ref_img_path, const cv::Mat &cam_matrix,
                                                            const cv::_InputOutputArray &
                                                            dist_coeffs) : GeometryPrinter(width, height),
-                                                                          matcher(width, height, ref_img_path,
-                                                                              cam_matrix, dist_coeffs),
                                                                           printer(width, height) {
     model = glm::mat4(1.0f);
     model = glm::translate(model, glm::vec3(
@@ -40,10 +38,11 @@ int PoseEstimatedGeometryPrinter::draw(float theta, const cv::Mat &input_frame) 
 }
 
 int PoseEstimatedGeometryPrinter::compute_mvp(const float theta, const cv::Mat &input_frame, glm::mat4 &mvp) {
+    throw std::runtime_error("PoseEstimatedGeometryPrinter isn't adapted to new feature matching yet");
     glm::mat4 vp;
-    const int status = matcher.compute_mvp(theta, input_frame, vp);
+    //const int status = matcher.compute_mvp(theta, input_frame, vp);
 
     mvp = vp * model;
 
-    return status;
+    return 0;
 }

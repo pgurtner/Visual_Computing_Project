@@ -22,10 +22,10 @@ add_executable(Main
         drawing/models/Model.h
         drawing/models/ModelPrinter.cpp
         drawing/models/ModelPrinter.h
-        drawing/FeatureMatcher.cpp
-        drawing/FeatureMatcher.h
         drawing/feature_matching.cpp
         drawing/feature_matching.h
+        benchmarking.cpp
+        benchmarking.h
 )
 
 add_executable(CameraCalibration

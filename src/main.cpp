@@ -8,6 +8,7 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
+#include "benchmarking.h"
 #include "drawing/WebcamPrinter.h"
 #include "constants.h"
 #include "drawing/models/ModelPrinter.h"
@@ -70,51 +71,45 @@ int main() {
 
     {
         UndistortedWebcamPrinter webcam_printer{cam};
-        PoseEstimatedGeometryPrinter cube_printer{
-            frame_width, frame_height, "images/targets/default.png", camera_matrix, cv::noArray()
-        };
 
-        // todo: outsource pose estimation into own source file to share it between ModelPrinter and PoseEstimatedGeometryPrinter
         ModelPrinter model_printer{
             frame_width, frame_height
         };
-        //GeometryPrinter cube_printer{frame_width, frame_height};
-        float theta = 0.0;
+
         cv::Mat frame;
 
-        int periodic_counter = 0;
+        Benchmarking::start_logging_countdown();
+
+        int64 counter = 0;
         while (!glfwWindowShouldClose(window)) {
-#ifdef EXPERIMENTS_ACTIVE
-            std::cout << "EXPERIMENTS: next iteration" << std::endl;
-#endif
+            if (Benchmarking::is_experiment_finished()) {
+                break;
+            }
+            Benchmarking::log("iteration", counter);
 
             glClearColor(0.1f, 0.2f, 0.3f, 1.0f);
             // todo during testing it seemed like setting glClearDepth didn't change anything, why? shouldn't this be mandatory?
             glClearDepth(1.0f);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-            theta += 0.02;
-            if (theta >= 2 * PI) {
-                theta = 0.0;
-            }
-
-            // draw webcam, needs: frame
 
             const int background_status = webcam_printer.draw(frame);
             if (background_status != 0) {
                 continue;
             }
 
-            // status == 1 currently just means it didn't find a pose, so no error that requires handling
-            //const int cube_status = cube_printer.draw(theta, frame);
-
-            model_printer.draw(frame, periodic_counter);
+            const int status = model_printer.draw(frame, counter);
+            if (status == 0) {
+                Benchmarking::log("tracking_success", 1.0);
+            } else {
+                Benchmarking::log("tracking_success", 0.0);
+            }
 
             // general OpenGL stuff
             glfwSwapBuffers(window);
             glfwPollEvents();
 
-            periodic_counter = (periodic_counter + 1) % 1000;
+            counter++;
         }
     }
     // has to happen after printer destructors are called

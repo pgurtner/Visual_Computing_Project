@@ -7,7 +7,6 @@
 
 #include <string>
 
-#include "../FeaturePrinter.h"
 #include "../feature_matching.h"
 #include "Model.h"
 
@@ -20,7 +19,7 @@ class ModelPrinter {
 public:
     explicit ModelPrinter(int frame_width, int frame_height);
 
-    int draw(const cv::Mat &input_frame, int periodic_counter);
+    int draw(const cv::Mat &input_frame, int64 iteration_counter);
 
     ModelPrinter(const ModelPrinter &) = delete;
 
